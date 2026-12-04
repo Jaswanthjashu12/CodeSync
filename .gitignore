@@ -1,0 +1,13 @@
+node_modules/
+dist/
+build/
+.env
+.env.local
+.env.*.local
+*.enc
+.codesync-sessions.enc
+.vercel
+*.log
+.DS_Store
+extension/dist/
+server/dist/
