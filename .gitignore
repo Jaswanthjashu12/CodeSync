@@ -8,6 +8,7 @@ build/
 .codesync-sessions.enc
 .vercel
 *.log
+/CodeSync-AI-Extension.zip
 .DS_Store
 extension/dist/
 server/dist/

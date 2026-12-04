@@ -37,6 +37,7 @@
     "https://leetcode.com/*",
     "https://api.github.com/*",
     "https://github.com/*",
+    "https://codesync-ql9v.onrender.com/*",
     "http://localhost:5000/*",
     "http://127.0.0.1:5000/*"
   ],

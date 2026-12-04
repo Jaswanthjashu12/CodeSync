@@ -44,7 +44,7 @@ export function OptionsApp({
   const [settings, setSettings] = useState<ExtensionSettings | null>(null);
   const [data, setData] = useState<LocalStoreShape | null>(null);
   const [oauthConfigured, setOauthConfigured] = useState<boolean | null>(null);
-  const [callbackUrl, setCallbackUrl] = useState('http://localhost:5000/auth/github/callback');
+  const [callbackUrl, setCallbackUrl] = useState('https://codesync-ql9v.onrender.com/auth/github/callback');
   const [serverOnline, setServerOnline] = useState<boolean | null>(null);
 
   const [patInput, setPatInput] = useState('');

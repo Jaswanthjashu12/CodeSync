@@ -24,7 +24,7 @@ import type {
 } from '../types';
 
 export const DEFAULT_SETTINGS: ExtensionSettings = {
-  backendUrl: 'http://localhost:5000',
+  backendUrl: 'https://codesync-ql9v.onrender.com',
   leetcodeUsername: '',
   selectedRepoFullName: '',
   selectedRepoOwner: '',
@@ -101,8 +101,12 @@ export async function getSettings(): Promise<ExtensionSettings> {
   const result = await chrome.storage.sync.get(STORAGE_KEYS.settings);
   const stored = result[STORAGE_KEYS.settings] as Partial<ExtensionSettings> | undefined;
   const merged = { ...DEFAULT_SETTINGS, ...(stored ?? {}) };
-  if (!merged.backendUrl || merged.backendUrl === 'http://localhost:4000') {
-    merged.backendUrl = 'http://localhost:5000';
+  if (
+    !merged.backendUrl ||
+    merged.backendUrl === 'http://localhost:4000' ||
+    merged.backendUrl === 'http://localhost:5000'
+  ) {
+    merged.backendUrl = 'https://codesync-ql9v.onrender.com';
   }
   return merged;
 }
