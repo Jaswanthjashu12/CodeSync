@@ -107,7 +107,7 @@ chrome.runtime.onMessage.addListener((message: RuntimeMessage, _sender, sendResp
       }
 
       case 'SYNC_ALL': {
-        const result = await syncAllDashboardData();
+        const result = await syncAllDashboardData({ forceRefresh: true });
         sendResponse({ ok: true, ...result });
         return;
       }
@@ -246,8 +246,8 @@ chrome.runtime.onMessage.addListener((message: RuntimeMessage, _sender, sendResp
           }
         }
 
-        // Refresh LeetCode stats quietly after an accepted submission
-        syncAllDashboardData().catch(() => undefined);
+        // Force-refresh LeetCode stats quietly after an accepted submission so counts never lag behind
+        syncAllDashboardData({ forceRefresh: true }).catch(() => undefined);
         sendResponse({ ok: true, context });
         return;
       }
@@ -282,6 +282,7 @@ chrome.runtime.onMessage.addListener((message: RuntimeMessage, _sender, sendResp
         });
 
         const updatedContext = await getLocalValue('activeProblem');
+        syncAllDashboardData({ forceRefresh: true }).catch(() => undefined);
         sendResponse({ ok: true, record, context: updatedContext });
         return;
       }

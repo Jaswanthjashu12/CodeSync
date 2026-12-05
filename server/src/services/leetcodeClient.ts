@@ -11,7 +11,7 @@ import { TtlCache } from './cache.js';
 import { fetchWithRetry } from './httpClient.js';
 
 const LEETCODE_GRAPHQL = 'https://leetcode.com/graphql';
-const profileCache = new TtlCache<LeetCodeProfileData>(3 * 60 * 1000, 100);
+const profileCache = new TtlCache<LeetCodeProfileData>(60 * 1000, 100);
 const metaCache = new TtlCache<LeetCodeProblemMeta | null>(15 * 60 * 1000, 300);
 const detailsCache = new TtlCache<LeetCodeProblemDetails | null>(15 * 60 * 1000, 200);
 

@@ -135,7 +135,7 @@ export function DashboardApp() {
         try {
           const auth = await claimOAuthTicket(ticket);
           setBannerSuccess(`Connected to GitHub as @${auth.user?.login}.`);
-          await syncAllDashboardData();
+          await syncAllDashboardData({ forceRefresh: true });
         } catch (err) {
           setBannerError(err instanceof Error ? err.message : 'Unable to complete GitHub login.');
         } finally {
@@ -147,6 +147,15 @@ export function DashboardApp() {
       }
 
       await loadState();
+
+      if (oauthStatus !== 'success') {
+        const snapshot = await getAllDashboardState();
+        const lastSyncMs = snapshot.state.lastSyncAt ? Date.parse(snapshot.state.lastSyncAt) : 0;
+        const isStale = !lastSyncMs || Date.now() - lastSyncMs > 90_000;
+        if (snapshot.settings.leetcodeUsername.trim() && isStale) {
+          syncAllDashboardData({ forceRefresh: true }).catch(() => undefined);
+        }
+      }
     }
 
     init();
@@ -187,7 +196,7 @@ export function DashboardApp() {
     setBannerError(null);
     try {
       await saveSettings({ leetcodeUsername: lcUsernameDraft.trim() });
-      const res = await syncAllDashboardData();
+      const res = await syncAllDashboardData({ forceRefresh: true });
       if (res.errors.length > 0) setBannerError(res.errors[0]);
       await loadState();
     } catch (err) {

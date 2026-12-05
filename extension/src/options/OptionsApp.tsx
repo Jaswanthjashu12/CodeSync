@@ -83,7 +83,7 @@ export function OptionsApp({
     setBanner(null);
     try {
       await saveSettings(settings);
-      const result = await syncAllDashboardData();
+      const result = await syncAllDashboardData({ forceRefresh: true });
       await loadAll();
       onChanged?.();
       if (result.errors.length > 0) {
@@ -138,7 +138,7 @@ export function OptionsApp({
       await connectGitHubWithPat(patInput.trim());
       setPatInput('');
       setShowPatForm(false);
-      await syncAllDashboardData();
+      await syncAllDashboardData({ forceRefresh: true });
       await loadAll();
       onChanged?.();
       setBanner({ tone: 'ok', text: 'GitHub connected via Personal Access Token.' });

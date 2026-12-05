@@ -69,7 +69,7 @@ export function PopupApp() {
     setSyncing(true);
     setError(null);
     try {
-      const res = await syncAllDashboardData();
+      const res = await syncAllDashboardData({ forceRefresh: true });
       if (res.errors.length > 0) {
         setError(res.errors[0]);
       }
@@ -88,7 +88,7 @@ export function PopupApp() {
     setError(null);
     try {
       await saveSettings({ leetcodeUsername: lcInput.trim() });
-      const res = await syncAllDashboardData();
+      const res = await syncAllDashboardData({ forceRefresh: true });
       if (res.errors.length > 0) setError(res.errors[0]);
       await loadState();
     } catch (err) {
