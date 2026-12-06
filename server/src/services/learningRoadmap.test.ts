@@ -109,6 +109,7 @@ test('all 120 Antigravity Edition days exist in order with populated prompt fiel
 
   assert.equal(roadmap.dailyMap.length, 120);
   const urlPattern = /^https:\/\/[^\s)]+$/;
+  const primarySlugs = new Set<string>();
 
   roadmap.dailyMap.forEach((task, index) => {
     const expectedDay = index + 1;
@@ -126,14 +127,26 @@ test('all 120 Antigravity Edition days exist in order with populated prompt fiel
     assert.ok(task.studyPrompt?.includes("TODAY'S TOPIC SCOPE"), `Day ${expectedDay} includes TODAY'S TOPIC SCOPE`);
     assert.ok(task.studyPrompt?.includes('12. END-OF-DAY REPORT AND COMPLETION GATE'), `Day ${expectedDay} includes section 12`);
 
-    assert.ok(task.problems.length >= 1, `Day ${expectedDay} has at least one problem`);
+    assert.ok(task.problems.length >= 3, `Day ${expectedDay} has at least 3 distinct practice problems`);
+    primarySlugs.add(task.problems[0].titleSlug);
+    if (index > 0) {
+      const prevSet = new Set(roadmap.dailyMap[index - 1].problems.map((p) => p.titleSlug));
+      const sharedWithPrev = task.problems.filter((p) => prevSet.has(p.titleSlug)).length;
+      assert.ok(
+        sharedWithPrev <= 1,
+        `Day ${expectedDay} should not repeat Day ${expectedDay - 1}'s problem set (shared=${sharedWithPrev})`
+      );
+    }
     for (const problem of task.problems) {
       assert.ok(problem.title.trim().length > 0, `Day ${expectedDay} problem title populated`);
       assert.match(problem.url, /^https:\/\/leetcode\.com\/problems\/[a-z0-9-]+\/?$/, `Day ${expectedDay} valid LeetCode URL: ${problem.url}`);
+      assert.ok(task.studyPrompt?.includes(problem.url), `Day ${expectedDay} studyPrompt includes problem link ${problem.url}`);
     }
     assert.ok(task.resources.length >= 1, `Day ${expectedDay} has study resources`);
     for (const resource of task.resources) {
       assert.match(resource.url, urlPattern, `Day ${expectedDay} valid resource URL: ${resource.url}`);
     }
   });
+
+  assert.equal(primarySlugs.size, 120, 'Every day 1..120 must have a unique primary problem');
 });

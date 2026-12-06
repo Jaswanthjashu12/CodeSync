@@ -19,6 +19,7 @@ import {
   PHASE_RESOURCES,
   type FixedCurriculumDay,
 } from './fixed120Curriculum.js';
+import { DAY_EXTRA_PROBLEMS } from './dayPracticeSets.js';
 import { PDF_ANTIGRAVITY_SCOPES } from './pdfAntigravityScopes.js';
 
 const roadmapCache = new TtlCache<AdaptiveRoadmapResponse>(10 * 60 * 1000, 60);
@@ -844,24 +845,22 @@ function pickEarlierRevisionProblem(dayNumber: number): string {
 function buildDayStudyPrompt(params: {
   day: number;
   totalDays: number;
-  offset: number;
   fixedDay: FixedCurriculumDay;
   lesson: PhaseLessonTemplate;
   phase: RoadmapDayPhase;
   targetProblemName: string;
   difficulty: string;
-  moduleProblems: RoadmapDayProblem[];
+  dayProblems: RoadmapDayProblem[];
 }): string {
   const {
     day,
     totalDays,
-    offset,
     fixedDay,
     lesson,
     phase,
     targetProblemName,
     difficulty,
-    moduleProblems,
+    dayProblems,
   } = params;
   const priorPhases = getPriorPhasesSummary(lesson.phaseNumber);
   const topicBullets = fixedDay.subTopics.map((s) => `- ${s}`).join('\n');
@@ -869,13 +868,13 @@ function buildDayStudyPrompt(params: {
   const followUpsBlock = lesson.interviewQuestions.map((q) => `- ${q}`).join('\n');
 
   const earlierRevisionProblem = pickEarlierRevisionProblem(day);
-  const peerProblems = moduleProblems
-    .filter((p) => p.title.toLowerCase() !== targetProblemName.toLowerCase())
-    .slice(Math.max(0, offset - 1), Math.max(0, offset - 1) + 4);
-  const practiceLadder = [
-    `1. [Primary] ${targetProblemName} (${difficulty}) — Today's core problem`,
-    ...peerProblems.map((p, i) => `${i + 2}. ${p.title} (${p.difficulty}) — Module reinforcement`),
-  ].join('\n');
+  const practiceLadder = dayProblems
+    .map((p, i) =>
+      i === 0
+        ? `1. [Primary] [${p.title} (${p.difficulty})](${p.url}) — Today's core problem`
+        : `${i + 1}. [Practice] [${p.title} (${p.difficulty})](${p.url}) — Day ${day} complementary drill (${fixedDay.title})`
+    )
+    .join('\n');
 
   const dayCode = String(day).padStart(3, '0');
   const isMockInterview = lesson.id === 'phase-11-placement-mastery';
@@ -1162,7 +1161,21 @@ function buildScheduleForPhase(params: {
       url: `https://leetcode.com/problems/${fixedDay.problem.titleSlug}/`,
       alreadySolved: isProblemSolved(fixedDay.problem.titleSlug, solvedKeys),
     };
-    assignedSlugs.push(assignedProblem.titleSlug);
+    const extras = DAY_EXTRA_PROBLEMS[fixedDay.day] ?? [];
+    const seenDaySlugs = new Set<string>([assignedProblem.titleSlug]);
+    const dayPracticeProblems: RoadmapDayProblem[] = [assignedProblem];
+    for (const extra of extras) {
+      if (seenDaySlugs.has(extra.titleSlug)) continue;
+      seenDaySlugs.add(extra.titleSlug);
+      dayPracticeProblems.push({
+        title: extra.title,
+        titleSlug: extra.titleSlug,
+        difficulty: extra.difficulty,
+        url: `https://leetcode.com/problems/${extra.titleSlug}/`,
+        alreadySolved: isProblemSolved(extra.titleSlug, solvedKeys),
+      });
+    }
+    assignedSlugs.push(...dayPracticeProblems.map((p) => p.titleSlug));
 
     const isWeekly7th = dayNumber % 7 === 0 || Boolean(fixedDay.isWeeklyRevision);
     const phase: RoadmapDayPhase =
@@ -1218,13 +1231,12 @@ function buildScheduleForPhase(params: {
     const studyPrompt = buildDayStudyPrompt({
       day: dayNumber,
       totalDays,
-      offset,
       fixedDay,
       lesson,
       phase,
       targetProblemName: assignedProblem.title,
       difficulty: assignedProblem.difficulty,
-      moduleProblems,
+      dayProblems: dayPracticeProblems,
     });
 
     tasks.push({
@@ -1240,7 +1252,7 @@ function buildScheduleForPhase(params: {
       dailyPlan,
       resources: dayResources,
       studyPrompt,
-      problems: [assignedProblem],
+      problems: dayPracticeProblems,
       moduleProblems,
       estimatedMinutes: 150,
       isRevisionDay: phase === 'Revision & Quiz',
@@ -1302,7 +1314,7 @@ export function buildAdaptiveRoadmap(params: {
   }
 
   const cacheKey = hashPromptKey(
-    `roadmap-v15:${params.durationDays}`,
+    `roadmap-v16:${params.durationDays}`,
     `${strugglingTopics.join(',')}:${Array.from(solvedKeys).sort().join(',')}:${Math.round(
       report.overallMasteryScore
     )}`

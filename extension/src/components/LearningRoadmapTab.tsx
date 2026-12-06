@@ -155,7 +155,7 @@ export function LearningRoadmapTab({
       const next = await refreshAdaptiveRoadmap(targetDuration, { forceSolvedSync: true });
       const nextDailyMap = next.dailyMap ?? [];
       const solvedDays = nextDailyMap
-        .filter((d) => d.problems.length > 0 && d.problems.every((p) => p.alreadySolved))
+        .filter((d) => d.problems.length > 0 && d.problems[0].alreadySolved)
         .map((d) => d.day);
       const mergedCompletedDays = Array.from(
         new Set([...(progress.completedDays ?? []), ...solvedDays])
@@ -206,6 +206,8 @@ export function LearningRoadmapTab({
         !roadmap.masterPrompt?.includes('ANTIGRAVITY EDITION') ||
         !roadmap.dailyMap[0]?.detailedExplanation ||
         !roadmap.dailyMap[0]?.studyPrompt?.includes('12. END-OF-DAY REPORT AND COMPLETION GATE') ||
+        !Array.isArray(roadmap.dailyMap[0]?.problems) ||
+        roadmap.dailyMap[0].problems.length < 2 ||
         !Array.isArray(roadmap.dailyMap[0]?.moduleProblems) ||
         !Array.isArray(roadmap.dailyMap[0]?.whatToStudy) ||
         !Array.isArray(roadmap.dailyMap[0]?.dailyPlan));
@@ -625,8 +627,7 @@ export function LearningRoadmapTab({
                                     <StatusBadge tone={phaseTone(dayTask.phase)}>
                                       {dayTask.phase}
                                     </StatusBadge>
-                                    {dayTask.problems.length > 0 &&
-                                    dayTask.problems.every((p) => p.alreadySolved) ? (
+                                    {dayTask.problems.length > 0 && dayTask.problems[0].alreadySolved ? (
                                       <StatusBadge tone="emerald">LC Solved ✓</StatusBadge>
                                     ) : null}
                                   </div>
@@ -792,7 +793,7 @@ export function LearningRoadmapTab({
                                 Today&apos;s Assigned Practice Problem(s)
                               </p>
                               <div className="mt-2.5 space-y-2">
-                                {activeDayTask.problems.map((prob) => (
+                                {activeDayTask.problems.map((prob, pIndex) => (
                                   <div
                                     key={prob.titleSlug}
                                     className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-2.5 ${
@@ -802,6 +803,9 @@ export function LearningRoadmapTab({
                                     }`}
                                   >
                                     <div className="flex flex-wrap items-center gap-2">
+                                      <span className="rounded bg-indigo-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-200">
+                                        {pIndex === 0 ? 'Primary' : `Practice ${pIndex}`}
+                                      </span>
                                       <span className="font-medium text-white">{prob.title}</span>
                                       <StatusBadge
                                         tone={
@@ -834,13 +838,13 @@ export function LearningRoadmapTab({
 
                             {Array.isArray(activeDayTask.moduleProblems) &&
                             activeDayTask.moduleProblems.length > 0 ? (
-                              <div className="border-t border-borderSubtle/70 pt-3">
-                                <div className="flex flex-wrap items-center justify-between gap-2">
+                              <details className="border-t border-borderSubtle/70 pt-3">
+                                <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2 text-[11px]">
                                   <div className="flex flex-wrap items-center gap-2">
-                                    <p className="font-semibold text-cyan-300">
-                                      All Problems to Solve in {activeDayTask.topic} (
+                                    <span className="font-semibold text-cyan-300">
+                                      View Full Module Problem Pool — {activeDayTask.topic} (
                                       {activeDayTask.moduleProblems.length})
-                                    </p>
+                                    </span>
                                     <StatusBadge tone="emerald">
                                       {
                                         activeDayTask.moduleProblems.filter((p) => p.alreadySolved)
@@ -852,7 +856,10 @@ export function LearningRoadmapTab({
                                   <div className="flex items-center gap-2">
                                     <button
                                       type="button"
-                                      onClick={handleAnalyzeSolved}
+                                      onClick={(e) => {
+                                        e.preventDefault();
+                                        handleAnalyzeSolved();
+                                      }}
                                       disabled={busy}
                                       className="inline-flex items-center gap-1 rounded-md border border-cyan-500/40 bg-cyan-500/10 px-2 py-0.5 text-[10px] font-semibold text-cyan-200 hover:bg-cyan-500/20 disabled:opacity-60"
                                     >
@@ -860,10 +867,10 @@ export function LearningRoadmapTab({
                                       Analyze & Mark Solved
                                     </button>
                                     <span className="text-[10px] text-slate-400">
-                                      Ordered Easy → Medium → Hard
+                                      Click to expand phase pool
                                     </span>
                                   </div>
-                                </div>
+                                </summary>
                                 <div className="mt-2 grid gap-1.5 sm:grid-cols-2">
                                   {activeDayTask.moduleProblems.map((prob, pIdx) => {
                                     const isToday = activeDayTask.problems.some(
@@ -915,7 +922,7 @@ export function LearningRoadmapTab({
                                     );
                                   })}
                                 </div>
-                              </div>
+                              </details>
                             ) : null}
                           </div>
 

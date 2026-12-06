@@ -855,7 +855,7 @@ export const FIXED_120_DAYS: FixedCurriculumDay[] = [
       'Recursive palindrome check with left/right bounds',
     ],
     practiceNote: 'Array & string recursive index helper signatures',
-    problem: { title: 'Palindrome Number', titleSlug: 'palindrome-number', difficulty: 'Easy' },
+    problem: { title: 'Valid Palindrome II', titleSlug: 'valid-palindrome-ii', difficulty: 'Easy' },
   },
   {
     day: 46,
@@ -1830,8 +1830,8 @@ export const FIXED_120_DAYS: FixedCurriculumDay[] = [
       'Justifying DFS vs BFS vs Dijkstra vs DSU design trade-offs',
       'Complexity proofs O(V + E) / O(N log k)',
     ],
-    practiceNote: 'Timed Mock: Course Schedule II & Find Median from Data Stream',
-    problem: { title: 'Find Median from Data Stream', titleSlug: 'find-median-from-data-stream', difficulty: 'Hard' },
+    practiceNote: 'Timed Mock: PriorityQueue Grid Graph & Binary Tree Interview',
+    problem: { title: 'Swim in Rising Water', titleSlug: 'swim-in-rising-water', difficulty: 'Hard' },
   },
   {
     day: 118,
@@ -1843,8 +1843,8 @@ export const FIXED_120_DAYS: FixedCurriculumDay[] = [
       'Proving DP vs Greedy optimality and compressing 2D space to 1D',
       'Edge-case audit for zero/negative/empty inputs',
     ],
-    practiceNote: 'Timed Mock: Partition Equal Subset Sum & Jump Game II',
-    problem: { title: 'Longest Increasing Subsequence', titleSlug: 'longest-increasing-subsequence', difficulty: 'Medium' },
+    practiceNote: 'Timed Mock: 1D/2D DP State Transitions & Greedy Choices',
+    problem: { title: 'Decode Ways', titleSlug: 'decode-ways', difficulty: 'Medium' },
   },
   {
     day: 119,
