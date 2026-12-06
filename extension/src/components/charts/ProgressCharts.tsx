@@ -107,7 +107,15 @@ export function DifficultyBreakdownChart({
   );
 }
 
-export function TopicPerformanceChart({ topics }: { topics: LeetCodeTopicStat[] }) {
+export function TopicPerformanceChart({
+  topics,
+  selectedTagSlug,
+  onSelectTopic,
+}: {
+  topics: LeetCodeTopicStat[];
+  selectedTagSlug?: string | null;
+  onSelectTopic?: (topic: LeetCodeTopicStat) => void;
+}) {
   const top = topics.slice(0, 10);
 
   if (top.length === 0) {
@@ -118,32 +126,96 @@ export function TopicPerformanceChart({ topics }: { topics: LeetCodeTopicStat[] 
     );
   }
 
+  const handleBarChartClick = (state: { activePayload?: Array<{ payload?: LeetCodeTopicStat }> } | null) => {
+    const picked = state?.activePayload?.[0]?.payload;
+    if (picked && onSelectTopic) {
+      onSelectTopic(picked);
+    }
+  };
+
   return (
-    <div className="h-72 w-full">
-      <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={top} layout="vertical" margin={{ top: 4, right: 20, left: 20, bottom: 4 }}>
-          <CartesianGrid stroke="#1e2536" strokeDasharray="3 3" horizontal={false} />
-          <XAxis type="number" stroke="#64748b" fontSize={11} />
-          <YAxis
-            type="category"
-            dataKey="tagName"
-            width={115}
-            stroke="#94a3b8"
-            fontSize={11}
-            tickLine={false}
-          />
-          <Tooltip
-            contentStyle={{
-              backgroundColor: '#111520',
-              borderColor: '#232a3b',
-              borderRadius: '10px',
-              fontSize: '12px',
-              color: '#f1f5f9',
-            }}
-          />
-          <Bar dataKey="problemsSolved" name="Problems Solved" fill="#6366f1" radius={[0, 6, 6, 0]} />
-        </BarChart>
-      </ResponsiveContainer>
+    <div className="space-y-3">
+      <div className="h-72 w-full">
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart
+            data={top}
+            layout="vertical"
+            margin={{ top: 4, right: 20, left: 20, bottom: 4 }}
+            onClick={handleBarChartClick}
+            className={onSelectTopic ? 'cursor-pointer' : undefined}
+          >
+            <CartesianGrid stroke="#1e2536" strokeDasharray="3 3" horizontal={false} />
+            <XAxis type="number" stroke="#64748b" fontSize={11} />
+            <YAxis
+              type="category"
+              dataKey="tagName"
+              width={115}
+              stroke="#94a3b8"
+              fontSize={11}
+              tickLine={false}
+            />
+            <Tooltip
+              cursor={{ fill: 'rgba(99, 102, 241, 0.08)' }}
+              contentStyle={{
+                backgroundColor: '#111520',
+                borderColor: '#232a3b',
+                borderRadius: '10px',
+                fontSize: '12px',
+                color: '#f1f5f9',
+              }}
+            />
+            <Bar
+              dataKey="problemsSolved"
+              name="Problems Solved"
+              radius={[0, 6, 6, 0]}
+              cursor={onSelectTopic ? 'pointer' : undefined}
+              onClick={(barData) => {
+                const payload = (barData as { payload?: LeetCodeTopicStat } | undefined)?.payload;
+                if (payload && onSelectTopic) {
+                  onSelectTopic(payload);
+                }
+              }}
+            >
+              {top.map((entry) => {
+                const isSelected = selectedTagSlug === entry.tagSlug;
+                return (
+                  <Cell
+                    key={entry.tagSlug}
+                    fill={isSelected ? '#22d3ee' : '#6366f1'}
+                    stroke={isSelected ? '#67e8f9' : 'none'}
+                    strokeWidth={isSelected ? 1 : 0}
+                  />
+                );
+              })}
+            </Bar>
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+
+      {onSelectTopic ? (
+        <div className="flex flex-wrap items-center gap-1.5 pt-1">
+          <span className="mr-1 text-[10px] font-medium text-slate-400">
+            Click a bar or tag:
+          </span>
+          {top.map((topic) => {
+            const active = selectedTagSlug === topic.tagSlug;
+            return (
+              <button
+                key={topic.tagSlug}
+                type="button"
+                onClick={() => onSelectTopic(topic)}
+                className={`rounded-lg border px-2 py-0.5 text-[11px] font-medium transition ${
+                  active
+                    ? 'border-cyan-400/60 bg-cyan-500/20 text-cyan-200'
+                    : 'border-borderSubtle bg-canvas text-slate-300 hover:border-indigo-500/50 hover:text-white'
+                }`}
+              >
+                {topic.tagName} <span className="text-slate-400">({topic.problemsSolved})</span>
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
     </div>
   );
 }

@@ -23,12 +23,14 @@ import {
   MessageSquare,
   Mic,
   RefreshCw,
+  Search,
   Settings,
   ShieldCheck,
   Sparkles,
   Trophy,
   Upload,
   WifiOff,
+  X,
 } from 'lucide-react';
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import {
@@ -58,6 +60,11 @@ import {
   startGitHubOAuth,
 } from '../services/auth';
 import { getAllDashboardState, saveSettings, type LocalStoreShape } from '../services/storage';
+import {
+  fetchSolvedProblemsByTag,
+  type TopicSolvedProblemItem,
+} from '../services/leetcodeSession';
+import type { LeetCodeTopicStat } from '../types';
 import { refreshRecommendations, syncAllDashboardData } from '../services/sync';
 import type { ExtensionSettings } from '../types';
 
@@ -99,6 +106,12 @@ export function DashboardApp() {
   const [showUploadModal, setShowUploadModal] = useState(false);
   const [showGuideModal, setShowGuideModal] = useState(false);
   const [interviewCompany, setInterviewCompany] = useState<string>('Google');
+  const [selectedTopic, setSelectedTopic] = useState<LeetCodeTopicStat | null>(null);
+  const [topicProblems, setTopicProblems] = useState<TopicSolvedProblemItem[]>([]);
+  const [topicProblemsLoading, setTopicProblemsLoading] = useState(false);
+  const [topicProblemsError, setTopicProblemsError] = useState<string | null>(null);
+  const [topicSearch, setTopicSearch] = useState('');
+  const [topicDiffFilter, setTopicDiffFilter] = useState<'ALL' | 'Easy' | 'Medium' | 'Hard'>('ALL');
   const [isOnline, setIsOnline] = useState<boolean>(
     typeof navigator !== 'undefined' ? navigator.onLine : true
   );
@@ -286,6 +299,103 @@ export function DashboardApp() {
     { key: 'settings', label: 'Settings', icon: Settings },
     { key: 'ai', label: 'AI Coach', icon: Sparkles },
   ];
+
+  const handleSelectTopic = useCallback(
+    async (topic: LeetCodeTopicStat, forceRefresh = false) => {
+      if (!forceRefresh && selectedTopic?.tagSlug === topic.tagSlug) {
+        setSelectedTopic(null);
+        return;
+      }
+      setSelectedTopic(topic);
+      setTopicProblemsLoading(true);
+      setTopicProblemsError(null);
+      setTopicSearch('');
+      setTopicDiffFilter('ALL');
+      try {
+        const result = await fetchSolvedProblemsByTag({
+          tagSlug: topic.tagSlug,
+          tagName: topic.tagName,
+          forceRefresh,
+        });
+        setTopicProblems(result.problems);
+      } catch (err) {
+        setTopicProblems([]);
+        setTopicProblemsError(
+          err instanceof Error ? err.message : `Unable to load solved problems for ${topic.tagName}.`
+        );
+      } finally {
+        setTopicProblemsLoading(false);
+      }
+    },
+    [selectedTopic?.tagSlug]
+  );
+
+  const filteredTopicProblems = topicProblems.filter((p) => {
+    if (topicDiffFilter !== 'ALL' && p.difficulty !== topicDiffFilter) return false;
+    const q = topicSearch.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      p.title.toLowerCase().includes(q) ||
+      p.titleSlug.toLowerCase().includes(q) ||
+      p.questionFrontendId.toLowerCase().includes(q)
+    );
+  });
+
+  const contestInfoCard = (
+    <Card>
+      <CardHeader
+        title="Contest Information"
+        subtitle="Official LeetCode rated contest metrics"
+        icon={<Trophy className="h-4 w-4" />}
+      />
+      <div className="p-5">
+        {lc?.contest ? (
+          <div className="space-y-3 text-xs">
+            <div className="rounded-xl border border-borderSubtle bg-canvas p-3.5">
+              <div className="text-slate-400">Contest Rating</div>
+              <div className="mt-1 text-2xl font-bold text-white">
+                {lc.contest.rating ?? '—'}
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="rounded-xl border border-borderSubtle bg-canvas p-3">
+                <div className="text-slate-400">Attended</div>
+                <div className="mt-1 text-base font-semibold text-white">
+                  {lc.contest.attendedContestsCount}
+                </div>
+              </div>
+              <div className="rounded-xl border border-borderSubtle bg-canvas p-3">
+                <div className="text-slate-400">Top %</div>
+                <div className="mt-1 text-base font-semibold text-cyan-300">
+                  {lc.contest.topPercentage !== null ? `${lc.contest.topPercentage}%` : '—'}
+                </div>
+              </div>
+            </div>
+            {lc.contest.badgeName ? (
+              <div className="flex items-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-amber-200">
+                <Award className="h-4 w-4" />
+                <span>Badge: {lc.contest.badgeName}</span>
+              </div>
+            ) : null}
+            <p className="rounded-xl border border-indigo-500/20 bg-indigo-500/5 px-3 py-2 text-[11px] text-slate-300">
+              Tip: Click any bar on <strong>DSA Topic-Wise Performance</strong> to list solved problems in this side panel.
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            <EmptyState
+              icon={<Trophy className="h-5 w-5" />}
+              title="Contest data unavailable"
+              description="This user has not attended rated LeetCode contests or contest stats are hidden."
+            />
+            <p className="rounded-xl border border-indigo-500/20 bg-indigo-500/5 px-3 py-2 text-[11px] text-slate-300">
+              Tip: Click any bar on <strong>DSA Topic-Wise Performance</strong> to list solved problems in this side panel.
+            </p>
+          </div>
+        )}
+      </div>
+    </Card>
+  );
 
   return (
     <div className="min-h-screen bg-canvas text-slate-100">
@@ -894,65 +1004,168 @@ export function DashboardApp() {
             ) : (
               <>
                 <div className="grid gap-6 lg:grid-cols-12">
-                  <Card className="lg:col-span-8">
+                  <Card className={selectedTopic ? 'lg:col-span-7' : 'lg:col-span-8'}>
                     <CardHeader
                       title="DSA Topic-Wise Performance"
-                      subtitle="Top 10 tags by problems solved"
+                      subtitle="Top 10 tags by problems solved • Click any bar to view solved problems on the right"
                       icon={<Layers className="h-4 w-4" />}
                     />
                     <div className="p-5">
-                      <TopicPerformanceChart topics={lc.topics} />
+                      <TopicPerformanceChart
+                        topics={lc.topics}
+                        selectedTagSlug={selectedTopic?.tagSlug ?? null}
+                        onSelectTopic={(t) => handleSelectTopic(t, false)}
+                      />
                     </div>
                   </Card>
 
-                  <Card className="lg:col-span-4">
-                    <CardHeader
-                      title="Contest Information"
-                      subtitle="Official LeetCode rated contest metrics"
-                      icon={<Trophy className="h-4 w-4" />}
-                    />
-                    <div className="p-5">
-                      {lc.contest ? (
-                        <div className="space-y-3 text-xs">
-                          <div className="rounded-xl border border-borderSubtle bg-canvas p-3.5">
-                            <div className="text-slate-400">Contest Rating</div>
-                            <div className="mt-1 text-2xl font-bold text-white">
-                              {lc.contest.rating ?? '—'}
+                  <div className={selectedTopic ? 'lg:col-span-5' : 'lg:col-span-4'}>
+                    {selectedTopic ? (
+                      <Card className="h-full border-cyan-500/35">
+                        <CardHeader
+                          title={`Solved in ${selectedTopic.tagName}`}
+                          subtitle={`${topicProblems.length} listed • ${selectedTopic.problemsSolved} total solved on LeetCode`}
+                          icon={<CheckCircle2 className="h-4 w-4 text-cyan-400" />}
+                          action={
+                            <div className="flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => handleSelectTopic(selectedTopic, true)}
+                                disabled={topicProblemsLoading}
+                                title="Refresh solved list from LeetCode session"
+                                className="inline-flex items-center gap-1 rounded-lg border border-borderSubtle bg-canvas px-2 py-1 text-[11px] font-medium text-slate-300 hover:border-cyan-500/40 hover:text-cyan-200 disabled:opacity-60"
+                              >
+                                <RefreshCw
+                                  className={`h-3 w-3 ${topicProblemsLoading ? 'animate-spin' : ''}`}
+                                />
+                                Refresh
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setSelectedTopic(null)}
+                                title="Close side list"
+                                className="rounded-lg border border-borderSubtle bg-canvas p-1 text-slate-400 hover:text-white"
+                              >
+                                <X className="h-3.5 w-3.5" />
+                              </button>
                             </div>
-                          </div>
-                          <div className="grid grid-cols-2 gap-3">
-                            <div className="rounded-xl border border-borderSubtle bg-canvas p-3">
-                              <div className="text-slate-400">Attended</div>
-                              <div className="mt-1 text-base font-semibold text-white">
-                                {lc.contest.attendedContestsCount}
-                              </div>
-                            </div>
-                            <div className="rounded-xl border border-borderSubtle bg-canvas p-3">
-                              <div className="text-slate-400">Top %</div>
-                              <div className="mt-1 text-base font-semibold text-cyan-300">
-                                {lc.contest.topPercentage !== null
-                                  ? `${lc.contest.topPercentage}%`
-                                  : '—'}
-                              </div>
-                            </div>
-                          </div>
-                          {lc.contest.badgeName ? (
-                            <div className="flex items-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-amber-200">
-                              <Award className="h-4 w-4" />
-                              <span>Badge: {lc.contest.badgeName}</span>
-                            </div>
-                          ) : null}
-                        </div>
-                      ) : (
-                        <EmptyState
-                          icon={<Trophy className="h-5 w-5" />}
-                          title="Contest data unavailable"
-                          description="This user has not attended rated LeetCode contests or contest stats are hidden."
+                          }
                         />
-                      )}
-                    </div>
-                  </Card>
+                        <div className="space-y-3 p-4 text-xs">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <div className="relative min-w-[140px] flex-1">
+                              <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-slate-500" />
+                              <input
+                                type="text"
+                                value={topicSearch}
+                                onChange={(e) => setTopicSearch(e.target.value)}
+                                placeholder="Filter solved problems..."
+                                className="w-full rounded-lg border border-borderSubtle bg-canvas py-1.5 pl-8 pr-2.5 text-[11px] text-slate-200 placeholder-slate-500 outline-none focus:border-cyan-500/50"
+                              />
+                            </div>
+                            <div className="flex items-center gap-1">
+                              {(['ALL', 'Easy', 'Medium', 'Hard'] as const).map((diff) => (
+                                <button
+                                  key={diff}
+                                  type="button"
+                                  onClick={() => setTopicDiffFilter(diff)}
+                                  className={`rounded-lg border px-2 py-1 text-[10px] font-semibold transition ${
+                                    topicDiffFilter === diff
+                                      ? 'border-cyan-500/50 bg-cyan-500/15 text-cyan-200'
+                                      : 'border-borderSubtle bg-canvas text-slate-400 hover:text-slate-200'
+                                  }`}
+                                >
+                                  {diff}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+
+                          {topicProblemsLoading ? (
+                            <div className="flex h-56 flex-col items-center justify-center gap-2 text-slate-400">
+                              <Loader2 className="h-5 w-5 animate-spin text-cyan-400" />
+                              <span>Loading solved {selectedTopic.tagName} problems...</span>
+                            </div>
+                          ) : topicProblemsError ? (
+                            <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-rose-200">
+                              {topicProblemsError}
+                            </div>
+                          ) : filteredTopicProblems.length === 0 ? (
+                            <div className="flex h-48 flex-col items-center justify-center gap-2 rounded-xl border border-borderSubtle bg-canvas p-4 text-center text-slate-400">
+                              <p className="font-medium text-slate-300">
+                                No matching solved {selectedTopic.tagName} problems found yet.
+                              </p>
+                              <p className="text-[11px]">
+                                Keep leetcode.com open &amp; signed in, or click Refresh to fetch your full solved list.
+                              </p>
+                            </div>
+                          ) : (
+                            <div className="max-h-64 space-y-1.5 overflow-y-auto pr-1">
+                              {filteredTopicProblems.map((prob) => (
+                                <div
+                                  key={prob.titleSlug}
+                                  className="flex items-center justify-between gap-2 rounded-xl border border-borderSubtle bg-canvas px-3 py-2 transition hover:border-cyan-500/40"
+                                >
+                                  <div className="min-w-0 flex-1">
+                                    <div className="flex items-center gap-1.5">
+                                      <span className="truncate font-medium text-white">
+                                        {prob.questionFrontendId ? `${prob.questionFrontendId}. ` : ''}
+                                        {prob.title}
+                                      </span>
+                                    </div>
+                                    <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
+                                      <StatusBadge
+                                        tone={
+                                          prob.difficulty === 'Easy'
+                                            ? 'emerald'
+                                            : prob.difficulty === 'Medium'
+                                              ? 'amber'
+                                              : 'rose'
+                                        }
+                                      >
+                                        {prob.difficulty}
+                                      </StatusBadge>
+                                      {prob.alreadySynced ? (
+                                        <span className="inline-flex items-center gap-1 rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-medium text-emerald-300">
+                                          GitHub Synced ✓
+                                        </span>
+                                      ) : null}
+                                    </div>
+                                  </div>
+                                  <div className="flex shrink-0 items-center gap-1.5">
+                                    {prob.syncedHtmlUrl ? (
+                                      <a
+                                        href={prob.syncedHtmlUrl}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        className="rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-2 py-1 text-[10px] font-medium text-emerald-200 hover:bg-emerald-500/20"
+                                      >
+                                        Code
+                                      </a>
+                                    ) : null}
+                                    <a
+                                      href={prob.url}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      className="inline-flex items-center gap-1 rounded-lg border border-borderSubtle bg-surfaceElevated px-2 py-1 text-[10px] font-medium text-slate-200 hover:border-cyan-500/40 hover:text-cyan-200"
+                                    >
+                                      LC
+                                      <ExternalLink className="h-2.5 w-2.5" />
+                                    </a>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      </Card>
+                    ) : (
+                      contestInfoCard
+                    )}
+                  </div>
                 </div>
+
+                {selectedTopic ? contestInfoCard : null}
 
                 {/* All Topic Tags Grid */}
                 <Card>
@@ -962,19 +1175,28 @@ export function DashboardApp() {
                   />
                   <div className="grid gap-2.5 p-5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
                     {lc.topics.length > 0 ? (
-                      lc.topics.map((topic) => (
-                        <div
-                          key={topic.tagSlug}
-                          className="flex items-center justify-between rounded-xl border border-borderSubtle bg-canvas px-3 py-2.5 text-xs"
-                        >
-                          <span className="truncate font-medium text-slate-200">
-                            {topic.tagName}
-                          </span>
-                          <span className="ml-2 rounded-md bg-indigo-500/15 px-2 py-0.5 font-mono text-[11px] font-semibold text-indigo-300">
-                            {topic.problemsSolved}
-                          </span>
-                        </div>
-                      ))
+                      lc.topics.map((topic) => {
+                        const isSelected = selectedTopic?.tagSlug === topic.tagSlug;
+                        return (
+                          <button
+                            key={topic.tagSlug}
+                            type="button"
+                            onClick={() => handleSelectTopic(topic, false)}
+                            className={`flex items-center justify-between rounded-xl border px-3 py-2.5 text-left text-xs transition ${
+                              isSelected
+                                ? 'border-cyan-500/60 bg-cyan-500/15'
+                                : 'border-borderSubtle bg-canvas hover:border-indigo-500/50'
+                            }`}
+                          >
+                            <span className="truncate font-medium text-slate-200">
+                              {topic.tagName}
+                            </span>
+                            <span className="ml-2 rounded-md bg-indigo-500/15 px-2 py-0.5 font-mono text-[11px] font-semibold text-indigo-300">
+                              {topic.problemsSolved}
+                            </span>
+                          </button>
+                        );
+                      })
                     ) : (
                       <p className="col-span-full text-xs text-slate-400">
                         Topic breakdown is unavailable for this account.

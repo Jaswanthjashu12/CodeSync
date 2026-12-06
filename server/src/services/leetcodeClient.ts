@@ -12,7 +12,7 @@ import { fetchWithRetry } from './httpClient.js';
 
 const LEETCODE_GRAPHQL = 'https://leetcode.com/graphql';
 const profileCache = new TtlCache<LeetCodeProfileData>(60 * 1000, 100);
-const metaCache = new TtlCache<LeetCodeProblemMeta | null>(15 * 60 * 1000, 300);
+const metaCache = new TtlCache<LeetCodeProblemMeta | null>(6 * 60 * 60 * 1000, 2500);
 const detailsCache = new TtlCache<LeetCodeProblemDetails | null>(15 * 60 * 1000, 200);
 
 async function queryLeetCode<T>(query: string, variables: Record<string, unknown>): Promise<T> {
@@ -599,4 +599,64 @@ export async function fetchProblemDetails(
   });
 
   return details;
+}
+
+export function matchesProblemTag(
+  topicTags: Array<{ name: string; slug: string }> | string[],
+  tagSlug: string,
+  tagName?: string
+): boolean {
+  const targetSlug = tagSlug.trim().toLowerCase();
+  const targetName = (tagName ?? '').trim().toLowerCase();
+  if (!targetSlug && !targetName) return false;
+
+  return topicTags.some((t) => {
+    if (typeof t === 'string') {
+      const norm = t.trim().toLowerCase();
+      const asSlug = norm.replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      return (targetSlug && (norm === targetSlug || asSlug === targetSlug)) || (targetName && norm === targetName);
+    }
+    const slug = t.slug.trim().toLowerCase();
+    const name = t.name.trim().toLowerCase();
+    return (targetSlug && slug === targetSlug) || (targetName && name === targetName);
+  });
+}
+
+export async function filterSolvedProblemsByTag(params: {
+  solvedSlugs: string[];
+  tagSlug: string;
+  tagName?: string;
+  resolveMeta?: (slug: string) => Promise<LeetCodeProblemMeta | null>;
+}): Promise<LeetCodeProblemMeta[]> {
+  const { solvedSlugs, tagSlug, tagName, resolveMeta = fetchProblemMeta } = params;
+  const uniqueSlugs = Array.from(
+    new Set(
+      solvedSlugs
+        .map((s) => s.trim().toLowerCase())
+        .filter((s) => /^[a-z0-9-]+$/.test(s))
+    )
+  ).slice(0, 600);
+
+  const matched: LeetCodeProblemMeta[] = [];
+  const batchSize = 12;
+
+  for (let i = 0; i < uniqueSlugs.length; i += batchSize) {
+    const chunk = uniqueSlugs.slice(i, i + batchSize);
+    const settled = await Promise.allSettled(chunk.map((slug) => resolveMeta(slug)));
+    for (const entry of settled) {
+      if (entry.status !== 'fulfilled' || !entry.value) continue;
+      if (matchesProblemTag(entry.value.topicTags ?? [], tagSlug, tagName)) {
+        matched.push(entry.value);
+      }
+    }
+  }
+
+  return matched.sort((a, b) => {
+    const na = Number(a.questionFrontendId);
+    const nb = Number(b.questionFrontendId);
+    if (Number.isFinite(na) && Number.isFinite(nb) && na !== nb) {
+      return na - nb;
+    }
+    return a.title.localeCompare(b.title);
+  });
 }
