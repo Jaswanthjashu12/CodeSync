@@ -238,9 +238,14 @@ authRouter.get('/session', async (req, res) => {
       scopes: session.scopes,
       authMethod: session.authMethod,
     });
-  } catch {
-    sessionStore.delete(sessionToken);
-    res.status(401).json({ error: 'GitHub session expired or revoked.' });
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'GitHub session verification failed.';
+    if (/invalid or expired|revoked/i.test(msg)) {
+      sessionStore.delete(sessionToken);
+      res.status(401).json({ error: 'GitHub session expired or revoked.' });
+      return;
+    }
+    res.status(502).json({ error: msg });
   }
 });
 

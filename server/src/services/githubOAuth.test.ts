@@ -10,6 +10,7 @@ import {
   issueOneTimeTicket,
   resolveScopes,
 } from './githubOAuth.js';
+import { sessionStore } from './sessionStore.js';
 
 test('resolveScopes requests read:user by default and write scopes only when upload is enabled', () => {
   assert.equal(resolveScopes({ enableUpload: false, includePrivateRepos: false }), 'read:user');
@@ -73,4 +74,35 @@ test('one-time ticket is single-use and cannot be replayed', () => {
   const ticket = issueOneTimeTicket('session-123');
   assert.equal(consumeOneTimeTicket(ticket), 'session-123');
   assert.equal(consumeOneTimeTicket(ticket), null);
+});
+
+test('sealed session token survives in-memory restart/spin-down without forcing GitHub reconnect', () => {
+  const session = sessionStore.create({
+    accessToken: 'gho_secret_test_token_12345',
+    scopes: ['public_repo', 'read:user'],
+    authMethod: 'oauth',
+    user: {
+      id: 42,
+      login: 'testdev',
+      name: 'Test Dev',
+      avatarUrl: 'https://avatars.githubusercontent.com/u/42',
+      htmlUrl: 'https://github.com/testdev',
+      publicRepos: 5,
+    },
+  });
+
+  assert.ok(session.sessionId.startsWith('cs1.'));
+  assert.ok(!session.sessionId.includes('gho_secret_test_token_12345'));
+
+  // Simulate Render Free Tier restart wiping memory & local disk map
+  sessionStore.clearMemoryCacheForTest();
+
+  const restored = sessionStore.get(session.sessionId);
+  assert.ok(restored);
+  assert.equal(restored.accessToken, 'gho_secret_test_token_12345');
+  assert.equal(restored.user.login, 'testdev');
+  assert.equal(sessionStore.get(`${session.sessionId}tampered`), null);
+
+  assert.equal(sessionStore.delete(session.sessionId), true);
+  assert.equal(sessionStore.get(session.sessionId), null);
 });
