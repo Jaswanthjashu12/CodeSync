@@ -203,9 +203,9 @@ export function LearningRoadmapTab({
       (!hasFixed11Phases ||
         !Array.isArray(roadmap.dailyMap) ||
         roadmap.dailyMap.length === 0 ||
-        !roadmap.masterPrompt?.includes('COMMON TEACHING CONTRACT') ||
+        !roadmap.masterPrompt?.includes('ANTIGRAVITY EDITION') ||
         !roadmap.dailyMap[0]?.detailedExplanation ||
-        !roadmap.dailyMap[0]?.studyPrompt?.includes('COMMON TEACHING CONTRACT') ||
+        !roadmap.dailyMap[0]?.studyPrompt?.includes('12. END-OF-DAY REPORT AND COMPLETION GATE') ||
         !Array.isArray(roadmap.dailyMap[0]?.moduleProblems) ||
         !Array.isArray(roadmap.dailyMap[0]?.whatToStudy) ||
         !Array.isArray(roadmap.dailyMap[0]?.dailyPlan));

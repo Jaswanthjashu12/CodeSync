@@ -106,8 +106,8 @@ export function DailyPromptHubTab({
       roadmap &&
       Array.isArray(roadmap.dailyMap) &&
       roadmap.dailyMap.length === roadmap.durationDays &&
-      Boolean(roadmap.masterPrompt?.includes('COMMON TEACHING CONTRACT')) &&
-      Boolean(roadmap.dailyMap[0]?.studyPrompt?.includes('COMMON TEACHING CONTRACT')) &&
+      Boolean(roadmap.masterPrompt?.includes('ANTIGRAVITY EDITION')) &&
+      Boolean(roadmap.dailyMap[0]?.studyPrompt?.includes('12. END-OF-DAY REPORT AND COMPLETION GATE')) &&
       roadmap.lessons.some((l) => l.id === 'phase-1-foundations')
     ) {
       return { [roadmap.durationDays]: roadmap };
@@ -142,8 +142,8 @@ export function DailyPromptHubTab({
       roadmap &&
       Array.isArray(roadmap.dailyMap) &&
       roadmap.dailyMap.length === roadmap.durationDays &&
-      Boolean(roadmap.masterPrompt?.includes('COMMON TEACHING CONTRACT')) &&
-      Boolean(roadmap.dailyMap[0]?.studyPrompt?.includes('COMMON TEACHING CONTRACT')) &&
+      Boolean(roadmap.masterPrompt?.includes('ANTIGRAVITY EDITION')) &&
+      Boolean(roadmap.dailyMap[0]?.studyPrompt?.includes('12. END-OF-DAY REPORT AND COMPLETION GATE')) &&
       roadmap.lessons.some((l) => l.id === 'phase-1-foundations')
     ) {
       setPlansByDuration((prev) => ({ ...prev, [roadmap.durationDays]: roadmap }));

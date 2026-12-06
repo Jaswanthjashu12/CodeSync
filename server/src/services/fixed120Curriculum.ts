@@ -477,7 +477,7 @@ export const FIXED_120_DAYS: FixedCurriculumDay[] = [
   {
     day: 18,
     phaseId: 'phase-2-arrays-hashing',
-    title: 'Sliding Window – Fundamentals',
+    title: 'Sliding Window — Fundamentals (Fixed Size)',
     phase: 'Concept & Pattern',
     subTopics: [
       'What is a Sliding Window & how it collapses O(n*k) into O(n)',
@@ -789,7 +789,7 @@ export const FIXED_120_DAYS: FixedCurriculumDay[] = [
   {
     day: 41,
     phaseId: 'phase-4-ll-stack-queue',
-    title: 'Linked List, Stack and Queue Mixed Problems',
+    title: 'Linked List, Stack and Queue Mixed Practice',
     phase: 'Mixed Drills & Edge Cases',
     subTopics: [
       'Choosing between Linked List, Monotonic Stack, and Deque',
@@ -1577,7 +1577,7 @@ export const FIXED_120_DAYS: FixedCurriculumDay[] = [
   {
     day: 99,
     phaseId: 'phase-9-dp',
-    title: 'DP on Subsequences',
+    title: 'DP on Subsequences (LIS)',
     phase: 'Core Practice',
     subTopics: [
       'Longest Increasing Subsequence (LIS): O(n^2) DP state `dp[i]` ending at i',

@@ -33,10 +33,12 @@ test('buildAdaptiveRoadmap follows fixed 11-phase 120-day curriculum and reinfor
     assert.equal(roadmap.lessons[10].id, 'phase-11-placement-mastery');
     assert.equal(roadmap.dailyMap.length, duration);
     assert.ok((roadmap.masterPrompt?.length ?? 0) > 1000);
-    assert.ok(roadmap.masterPrompt?.includes(`${duration}-DAY JAVA DSA PLACEMENT MASTERY PROGRAM`));
-    assert.ok(roadmap.masterPrompt?.includes('COMMON TEACHING CONTRACT'));
+    assert.ok(roadmap.masterPrompt?.includes(`${duration}-DAY JAVA DSA MASTER PROMPTS | ANTIGRAVITY EDITION`));
+    assert.ok(roadmap.masterPrompt?.includes('GLOBAL MENTOR INSTRUCTIONS'));
     assert.ok(roadmap.masterPrompt?.includes('NEXT DAY'));
-    assert.ok(roadmap.masterPrompt?.includes('Part H: Daily Homework'));
+    assert.ok(roadmap.masterPrompt?.includes('12. END-OF-DAY REPORT AND COMPLETION GATE'));
+    assert.ok(roadmap.masterPrompt?.includes('5 conceptual questions, 3 output-prediction questions, 2 coding challenges and 1 interview-style problem'));
+    assert.ok(roadmap.masterPrompt?.includes('If I am on mobile or cannot code, teach theory and give a mental dry-run exercise'));
     assert.equal(roadmap.dailyMap[0].day, 1);
     assert.equal(roadmap.dailyMap[0].subTopic, 'Introduction to DSA');
     assert.equal(roadmap.dailyMap[0].problems[0]?.difficulty, 'Easy');
@@ -46,16 +48,15 @@ test('buildAdaptiveRoadmap follows fixed 11-phase 120-day curriculum and reinfor
     assert.ok(roadmap.dailyMap[0].dailyPlan.length >= 3);
     assert.ok(roadmap.dailyMap[0].resources.length >= 3);
     assert.ok((roadmap.dailyMap[0].studyPrompt?.length ?? 0) > 1500);
-    assert.ok(roadmap.dailyMap[0].studyPrompt?.includes('COMMON TEACHING CONTRACT'));
-    assert.ok(roadmap.dailyMap[0].studyPrompt?.includes('Interactive Pacing Protocol'));
-    assert.ok(roadmap.dailyMap[0].studyPrompt?.includes('Part A: Learning Objectives'));
-    assert.ok(roadmap.dailyMap[0].studyPrompt?.includes('Part G: Daily Quiz'));
-    assert.ok(roadmap.dailyMap[0].studyPrompt?.includes('10 MCQs'));
-    assert.ok(roadmap.dailyMap[0].studyPrompt?.includes('5 Output-Prediction'));
-    assert.ok(roadmap.dailyMap[0].studyPrompt?.includes('3 Debugging'));
-    assert.ok(roadmap.dailyMap[0].studyPrompt?.includes('3 Pattern-Identification'));
-    assert.ok(roadmap.dailyMap[0].studyPrompt?.includes('2 Coding Challenges'));
-    assert.ok(roadmap.dailyMap[0].studyPrompt?.includes('100-Mark Day'));
+    assert.ok(roadmap.dailyMap[0].studyPrompt?.includes('120-Day Java DSA Master Prompts | Antigravity Edition'));
+    assert.ok(roadmap.dailyMap[0].studyPrompt?.includes('ROLE AND MISSION'));
+    assert.ok(roadmap.dailyMap[0].studyPrompt?.includes("TODAY'S TOPIC SCOPE"));
+    assert.ok(roadmap.dailyMap[0].studyPrompt?.includes('1. PREREQUISITE ASSESSMENT'));
+    assert.ok(roadmap.dailyMap[0].studyPrompt?.includes('9. GUIDED CODING PRACTICE'));
+    assert.ok(roadmap.dailyMap[0].studyPrompt?.includes('10. DAILY ASSESSMENT'));
+    assert.ok(roadmap.dailyMap[0].studyPrompt?.includes('5 conceptual questions, 3 output-prediction questions, 2 coding challenges and 1 interview-style problem'));
+    assert.ok(roadmap.dailyMap[0].studyPrompt?.includes('12. END-OF-DAY REPORT AND COMPLETION GATE'));
+    assert.ok(roadmap.dailyMap[0].studyPrompt?.includes('START NOW'));
     assert.ok((roadmap.dailyMap[0].moduleProblems?.length ?? 0) >= 8);
     assert.ok(roadmap.dailyMap[0].detailedExplanation.includes('Part A — Learning Objectives'));
     assert.notEqual(
@@ -84,7 +85,7 @@ test('buildAdaptiveRoadmap follows fixed 11-phase 120-day curriculum and reinfor
   assert.equal(full120.dailyMap[13].problems[0]?.alreadySolved, true);
   assert.equal(full120.dailyMap[6].subTopic, 'FOUNDATION REVISION TEST 1');
   assert.equal(full120.dailyMap[12].subTopic, 'Hashing Fundamentals');
-  assert.equal(full120.dailyMap[17].subTopic, 'Sliding Window – Fundamentals');
+  assert.equal(full120.dailyMap[17].subTopic, 'Sliding Window — Fundamentals (Fixed Size)');
   assert.equal(full120.dailyMap[21].subTopic, 'PHASE 2 ASSESSMENT');
   assert.equal(full120.dailyMap[22].subTopic, 'Linear Search and Binary Search');
   assert.equal(full120.dailyMap[30].subTopic, 'Linked List Fundamentals');
@@ -97,4 +98,42 @@ test('buildAdaptiveRoadmap follows fixed 11-phase 120-day curriculum and reinfor
   assert.equal(full120.dailyMap[106].subTopic, 'Greedy Fundamentals');
   assert.equal(full120.dailyMap[119].subTopic, 'FINAL DSA INTERVIEW');
   assert.equal(full120.dailyMap.filter((d) => d.subTopic.includes('Timed Recall')).length, 0);
+});
+
+test('all 120 Antigravity Edition days exist in order with populated prompt fields and valid problem links', () => {
+  const roadmap = buildAdaptiveRoadmap({
+    durationDays: 120,
+    leetcode: null,
+    attempts: [],
+  });
+
+  assert.equal(roadmap.dailyMap.length, 120);
+  const urlPattern = /^https:\/\/[^\s)]+$/;
+
+  roadmap.dailyMap.forEach((task, index) => {
+    const expectedDay = index + 1;
+    const expectedHeader = `DAY ${String(expectedDay).padStart(3, '0')} —`;
+    assert.equal(task.day, expectedDay, `Expected day ${expectedDay}`);
+    assert.ok(task.subTopic.trim().length > 0, `Day ${expectedDay} subTopic populated`);
+    assert.ok(task.focusTitle.trim().length > 0, `Day ${expectedDay} focusTitle populated`);
+    assert.ok(task.whatToStudy.length > 0, `Day ${expectedDay} whatToStudy populated`);
+    assert.ok(task.dailyPlan.length > 0, `Day ${expectedDay} dailyPlan populated`);
+    assert.ok(task.detailedExplanation.trim().length > 0, `Day ${expectedDay} detailedExplanation populated`);
+    assert.ok((task.studyPrompt?.trim().length ?? 0) > 1000, `Day ${expectedDay} studyPrompt populated`);
+    assert.ok(task.studyPrompt?.includes(expectedHeader), `Day ${expectedDay} includes ${expectedHeader}`);
+    assert.ok(task.studyPrompt?.includes('Antigravity Edition'), `Day ${expectedDay} includes Antigravity Edition`);
+    assert.ok(task.studyPrompt?.includes('ROLE AND MISSION'), `Day ${expectedDay} includes ROLE AND MISSION`);
+    assert.ok(task.studyPrompt?.includes("TODAY'S TOPIC SCOPE"), `Day ${expectedDay} includes TODAY'S TOPIC SCOPE`);
+    assert.ok(task.studyPrompt?.includes('12. END-OF-DAY REPORT AND COMPLETION GATE'), `Day ${expectedDay} includes section 12`);
+
+    assert.ok(task.problems.length >= 1, `Day ${expectedDay} has at least one problem`);
+    for (const problem of task.problems) {
+      assert.ok(problem.title.trim().length > 0, `Day ${expectedDay} problem title populated`);
+      assert.match(problem.url, /^https:\/\/leetcode\.com\/problems\/[a-z0-9-]+\/?$/, `Day ${expectedDay} valid LeetCode URL: ${problem.url}`);
+    }
+    assert.ok(task.resources.length >= 1, `Day ${expectedDay} has study resources`);
+    for (const resource of task.resources) {
+      assert.match(resource.url, urlPattern, `Day ${expectedDay} valid resource URL: ${resource.url}`);
+    }
+  });
 });
