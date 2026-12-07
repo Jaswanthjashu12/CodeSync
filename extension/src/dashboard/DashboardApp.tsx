@@ -259,31 +259,6 @@ export function DashboardApp() {
     }
   }
 
-  if (loading || !settings || !data) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-canvas">
-        <Loader2 className="h-7 w-7 animate-spin text-accent" />
-      </div>
-    );
-  }
-
-  const lc = data.leetcodeProfile;
-  const auth = data.auth;
-  const activeProblem = data.activeProblem;
-  const recommendations = data.recommendations;
-
-  const navItems: Array<{ key: TabKey; label: string; icon: typeof LayoutDashboard }> = [
-    { key: 'overview', label: 'Overview', icon: LayoutDashboard },
-    { key: 'leetcode', label: 'LeetCode Analytics', icon: Code2 },
-    { key: 'dsa_mentor', label: 'AI DSA Mentor', icon: Brain },
-    { key: 'code_reviewer', label: 'AI Code Reviewer', icon: FileSearch },
-    { key: 'roadmap', label: 'Learning Roadmap', icon: GraduationCap },
-    { key: 'daily_prompts', label: 'Daily Prompt Hub', icon: MessageSquare },
-    { key: 'github', label: 'GitHub Intelligence', icon: GitBranch },
-    { key: 'settings', label: 'Settings', icon: Settings },
-    { key: 'ai', label: 'AI Coach', icon: Sparkles },
-  ];
-
   const handleSelectTopic = useCallback(
     async (topic: LeetCodeTopicStat, forceRefresh = false) => {
       if (!forceRefresh && selectedTopic?.tagSlug === topic.tagSlug) {
@@ -313,6 +288,31 @@ export function DashboardApp() {
     },
     [selectedTopic?.tagSlug]
   );
+
+  if (loading || !settings || !data) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-canvas">
+        <Loader2 className="h-7 w-7 animate-spin text-accent" />
+      </div>
+    );
+  }
+
+  const lc = data.leetcodeProfile;
+  const auth = data.auth;
+  const activeProblem = data.activeProblem;
+  const recommendations = data.recommendations;
+
+  const navItems: Array<{ key: TabKey; label: string; icon: typeof LayoutDashboard }> = [
+    { key: 'overview', label: 'Overview', icon: LayoutDashboard },
+    { key: 'leetcode', label: 'LeetCode Analytics', icon: Code2 },
+    { key: 'dsa_mentor', label: 'AI DSA Mentor', icon: Brain },
+    { key: 'code_reviewer', label: 'AI Code Reviewer', icon: FileSearch },
+    { key: 'roadmap', label: 'Learning Roadmap', icon: GraduationCap },
+    { key: 'daily_prompts', label: 'Daily Prompt Hub', icon: MessageSquare },
+    { key: 'github', label: 'GitHub Intelligence', icon: GitBranch },
+    { key: 'settings', label: 'Settings', icon: Settings },
+    { key: 'ai', label: 'AI Coach', icon: Sparkles },
+  ];
 
   const filteredTopicProblems = topicProblems.filter((p) => {
     if (topicDiffFilter !== 'ALL' && p.difficulty !== topicDiffFilter) return false;
