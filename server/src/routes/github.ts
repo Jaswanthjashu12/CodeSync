@@ -311,6 +311,21 @@ interface GitHubContentItem {
   html_url: string;
 }
 
+const CODE_FILE_EXTS = /\.(java|py|cpp|cc|cxx|c|js|ts|go|rs|kt|cs|rb|swift)$/i;
+
+export function extractNormalizedProblemSlug(fileName: string): string {
+  const base = fileName.replace(CODE_FILE_EXTS, '').trim();
+  if (!base) return '';
+  return base
+    .replace(/^\d+[-_.\s]*/, '')
+    .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
+    .replace(/[_\s]+/g, '-')
+    .toLowerCase()
+    .replace(/[^a-z0-9-]/g, '')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '');
+}
+
 githubRouter.get('/contents/check', async (req: AuthedRequest, res) => {
   try {
     const session = req.githubSession!;
@@ -348,7 +363,10 @@ githubRouter.get('/contents/check', async (req: AuthedRequest, res) => {
           const slugMatch =
             !exact && slug
               ? items.find(
-                  (item) => item.type === 'file' && item.name.toLowerCase().includes(slug)
+                  (item) =>
+                    item.type === 'file' &&
+                    CODE_FILE_EXTS.test(item.name) &&
+                    extractNormalizedProblemSlug(item.name) === slug
                 )
               : undefined;
           const match = exact || slugMatch;
@@ -602,20 +620,10 @@ githubRouter.get('/solved-slugs', async (req: AuthedRequest, res) => {
         session,
         `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/git/trees/${encodeURIComponent(targetBranch)}?recursive=1`
       );
-      const codeExts = /\.(java|py|cpp|cc|cxx|c|js|ts|go|rs|kt|cs|rb|swift)$/i;
       for (const item of treeResp.tree ?? []) {
-        if (item.type !== 'blob' || !codeExts.test(item.path)) continue;
+        if (item.type !== 'blob' || !CODE_FILE_EXTS.test(item.path)) continue;
         const fileName = item.path.split('/').pop() ?? '';
-        const base = fileName.replace(codeExts, '').trim();
-        if (!base) continue;
-        const normalizedSlug = base
-          .replace(/^\d+[-_.\s]*/, '')
-          .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
-          .replace(/[_\s]+/g, '-')
-          .toLowerCase()
-          .replace(/[^a-z0-9-]/g, '')
-          .replace(/-+/g, '-')
-          .replace(/^-|-$/g, '');
+        const normalizedSlug = extractNormalizedProblemSlug(fileName);
         if (normalizedSlug) {
           slugs.add(normalizedSlug);
         }

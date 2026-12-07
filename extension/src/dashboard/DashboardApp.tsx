@@ -755,7 +755,16 @@ export function DashboardApp() {
                   <CheckCircle2 className="h-4 w-4 text-emerald-400" />
                 </div>
                 <div className="mt-2 text-3xl font-bold text-white">
-                  {data.syncedSolutions.length}
+                  {new Set(
+                    data.syncedSolutions
+                      .filter(
+                        (s) =>
+                          !settings.selectedRepoFullName ||
+                          s.repoFullName.toLowerCase() ===
+                            settings.selectedRepoFullName.toLowerCase()
+                      )
+                      .map((s) => s.titleSlug.trim().toLowerCase())
+                  ).size}
                 </div>
                 <div className="mt-1 flex items-center justify-between gap-2 text-xs text-slate-400">
                   <span className="truncate">

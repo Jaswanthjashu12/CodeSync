@@ -36,6 +36,7 @@ export const DEFAULT_SETTINGS: ExtensionSettings = {
   includeProblemHeaderComment: true,
   includePrivateReposInOAuth: false,
   autoRefreshMinutes: 30,
+  geminiApiKey: '',
 };
 
 export const DEFAULT_AUTH_STATE: AuthState = {
@@ -307,12 +308,60 @@ export async function appendSyncedSolution(
   record: SyncedSolutionRecord
 ): Promise<SyncedSolutionRecord[]> {
   const existing = (await getLocalValue('syncedSolutions')) ?? [];
+  const normSlug = record.titleSlug.trim().toLowerCase();
   const filtered = existing.filter(
-    (item) => !(item.titleSlug === record.titleSlug && item.repoFullName === record.repoFullName)
+    (item) => item.titleSlug.trim().toLowerCase() !== normSlug
   );
-  const updated = [record, ...filtered].slice(0, 200);
+  const updated = [{ ...record, titleSlug: normSlug }, ...filtered].slice(0, 2500);
   await setLocalValue('syncedSolutions', updated);
   return updated;
+}
+
+export async function reconcileSyncedSolutionsWithRepo(
+  repoFullName: string,
+  liveRepoSlugs: string[]
+): Promise<SyncedSolutionRecord[]> {
+  const existing = (await getLocalValue('syncedSolutions')) ?? [];
+  const targetRepo = repoFullName.trim().toLowerCase();
+  const liveSet = new Set(liveRepoSlugs.map((s) => s.trim().toLowerCase()).filter(Boolean));
+  const seen = new Set<string>();
+  const cleaned: SyncedSolutionRecord[] = [];
+
+  for (const item of existing) {
+    const slug = item.titleSlug.trim().toLowerCase();
+    if (!slug || seen.has(slug)) continue;
+    const itemRepo = item.repoFullName.trim().toLowerCase();
+    if (targetRepo && itemRepo !== targetRepo) continue;
+    if (liveSet.size > 0 && !liveSet.has(slug)) continue;
+    seen.add(slug);
+    cleaned.push({ ...item, titleSlug: slug });
+  }
+
+  // Add stubs for solved slugs present in GitHub repo that weren't in local syncedSolutions yet
+  for (const slug of liveSet) {
+    if (seen.has(slug)) continue;
+    seen.add(slug);
+    const title = slug
+      .split('-')
+      .map((w) => (w ? w[0].toUpperCase() + w.slice(1) : ''))
+      .join(' ');
+    cleaned.push({
+      id: `${repoFullName}:${slug}`,
+      title: title || slug,
+      titleSlug: slug,
+      topicTags: [],
+      language: 'java',
+      repoFullName,
+      filePath: slug,
+      htmlUrl: `https://github.com/${repoFullName}`,
+      commitSha: 'synced',
+      syncedAt: new Date().toISOString(),
+    });
+  }
+
+  const trimmed = cleaned.slice(0, 2500);
+  await setLocalValue('syncedSolutions', trimmed);
+  return trimmed;
 }
 
 export async function recordProblemAttempt(params: {

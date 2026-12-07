@@ -40,6 +40,10 @@ export async function apiFetch<T>(
       headers['Content-Type'] = 'application/json';
     }
 
+    if (settings.geminiApiKey?.trim()) {
+      headers['x-gemini-key'] = settings.geminiApiKey.trim();
+    }
+
     if (options.authenticated) {
       const auth = await getAuthState();
       if (!auth.sessionToken) {

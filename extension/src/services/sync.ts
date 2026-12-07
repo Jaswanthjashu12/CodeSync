@@ -39,6 +39,7 @@ import {
   getAuthState,
   getLocalValue,
   getSettings,
+  reconcileSyncedSolutionsWithRepo,
   setLocalValue,
 } from './storage';
 
@@ -403,6 +404,15 @@ export async function syncAllDashboardData(options?: {
         refreshGitHubRepos(),
         refreshGitHubCommits(repoOwner && repoName ? { owner: repoOwner, repo: repoName } : undefined),
         refreshGitHubActivity(),
+        repoOwner && repoName
+          ? fetchGitHubSolvedSlugs({
+              owner: repoOwner,
+              repo: repoName,
+              branch: settings.selectedRepoBranch || undefined,
+            }).then((slugs) =>
+              reconcileSyncedSolutionsWithRepo(`${repoOwner}/${repoName}`, slugs)
+            )
+          : Promise.resolve([]),
       ]);
 
       for (const res of ghResults) {

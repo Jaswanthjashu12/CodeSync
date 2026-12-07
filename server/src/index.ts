@@ -12,6 +12,7 @@ import { learningRouter } from './routes/learning.js';
 import { leetcodeRouter } from './routes/leetcode.js';
 import { placementRouter } from './routes/placement.js';
 import { recommendationsRouter } from './routes/recommendations.js';
+import { runWithGeminiApiKey } from './services/geminiClient.js';
 import { logEvent } from './services/logger.js';
 
 const app = express();
@@ -38,10 +39,15 @@ app.use(
         origin.startsWith('http://127.0.0.1:');
       callback(null, isLocalOrExtension);
     },
+    allowedHeaders: ['Content-Type', 'Accept', 'x-session-token', 'x-gemini-key'],
     credentials: false,
   })
 );
 app.use(express.json({ limit: '2mb' }));
+app.use((req, _res, next) => {
+  const headerKey = req.header('x-gemini-key');
+  runWithGeminiApiKey(headerKey, next);
+});
 app.use((req, res, next) => {
   const start = Date.now();
   res.on('finish', () => {

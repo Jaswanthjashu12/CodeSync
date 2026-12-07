@@ -1,10 +1,65 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { env } from '../config/env.js';
 import { TtlCache } from './cache.js';
 import { fetchWithRetry } from './httpClient.js';
 import { logEvent } from './logger.js';
 
-const GEMINI_ENDPOINT =
-  'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent';
+const GEMINI_MODELS = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-2.0-flash-lite'] as const;
+const geminiKeyStorage = new AsyncLocalStorage<string | undefined>();
+
+export function runWithGeminiApiKey<T>(apiKey: string | undefined, fn: () => T): T {
+  const cleaned = apiKey?.trim();
+  return geminiKeyStorage.run(cleaned || undefined, fn);
+}
+
+export function getActiveGeminiApiKey(): string {
+  return geminiKeyStorage.getStore() || env.geminiApiKey;
+}
+
+function buildGeminiEndpoint(model: string): string {
+  return `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+}
+
+async function callGeminiWithFallback(params: {
+  apiKey: string;
+  body: Record<string, unknown>;
+  cacheKey?: string;
+}): Promise<GeminiApiPayload | null> {
+  for (const model of GEMINI_MODELS) {
+    try {
+      const resp = await fetchWithRetry(
+        `${buildGeminiEndpoint(model)}?key=${encodeURIComponent(params.apiKey)}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(params.body),
+        },
+        { timeoutMs: 12000, maxRetries: 0, baseDelayMs: 300 }
+      );
+
+      if (!resp.ok) {
+        logEvent('warn', 'gemini_http_error', {
+          model,
+          status: resp.status,
+          cacheKey: params.cacheKey,
+        });
+        continue;
+      }
+
+      const data = (await resp.json()) as GeminiApiPayload;
+      if (data.candidates?.[0]?.content?.parts?.[0]?.text) {
+        return data;
+      }
+    } catch (err) {
+      logEvent('warn', 'gemini_fetch_error', {
+        model,
+        cacheKey: params.cacheKey,
+        error: err instanceof Error ? err.message : 'unknown',
+      });
+    }
+  }
+  return null;
+}
 
 const aiResponseCache = new TtlCache<unknown>(15 * 60 * 1000, 150);
 
@@ -59,32 +114,24 @@ export async function callGeminiJson<T>(params: {
   cacheKey?: string;
   ttlMs?: number;
 }): Promise<T | null> {
-  if (!env.geminiApiKey) return null;
+  const apiKey = getActiveGeminiApiKey();
+  if (!apiKey) return null;
 
   const exec = async (): Promise<T | null> => {
-    const resp = await fetchWithRetry(
-      `${GEMINI_ENDPOINT}?key=${encodeURIComponent(env.geminiApiKey)}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: params.prompt }] }],
-          generationConfig: {
-            responseMimeType: 'application/json',
-            temperature: params.temperature ?? 0.3,
-            ...(params.maxOutputTokens ? { maxOutputTokens: params.maxOutputTokens } : {}),
-          },
-        }),
+    const data = await callGeminiWithFallback({
+      apiKey,
+      cacheKey: params.cacheKey,
+      body: {
+        contents: [{ parts: [{ text: params.prompt }] }],
+        generationConfig: {
+          responseMimeType: 'application/json',
+          temperature: params.temperature ?? 0.3,
+          ...(params.maxOutputTokens ? { maxOutputTokens: params.maxOutputTokens } : {}),
+        },
       },
-      { timeoutMs: 15000, maxRetries: 1, baseDelayMs: 500 }
-    );
+    });
+    if (!data) return null;
 
-    if (!resp.ok) {
-      logEvent('warn', 'gemini_http_error', { status: resp.status, cacheKey: params.cacheKey });
-      return null;
-    }
-
-    const data = (await resp.json()) as GeminiApiPayload;
     const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text;
     if (!rawText) return null;
 
@@ -121,31 +168,23 @@ export async function callGeminiText(params: {
   cacheKey?: string;
   ttlMs?: number;
 }): Promise<string | null> {
-  if (!env.geminiApiKey) return null;
+  const apiKey = getActiveGeminiApiKey();
+  if (!apiKey) return null;
 
   const exec = async (): Promise<string | null> => {
-    const resp = await fetchWithRetry(
-      `${GEMINI_ENDPOINT}?key=${encodeURIComponent(env.geminiApiKey)}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: params.prompt }] }],
-          generationConfig: {
-            temperature: params.temperature ?? 0.4,
-            ...(params.maxOutputTokens ? { maxOutputTokens: params.maxOutputTokens } : {}),
-          },
-        }),
+    const data = await callGeminiWithFallback({
+      apiKey,
+      cacheKey: params.cacheKey,
+      body: {
+        contents: [{ parts: [{ text: params.prompt }] }],
+        generationConfig: {
+          temperature: params.temperature ?? 0.4,
+          ...(params.maxOutputTokens ? { maxOutputTokens: params.maxOutputTokens } : {}),
+        },
       },
-      { timeoutMs: 15000, maxRetries: 1, baseDelayMs: 500 }
-    );
+    });
+    if (!data) return null;
 
-    if (!resp.ok) {
-      logEvent('warn', 'gemini_http_error', { status: resp.status, cacheKey: params.cacheKey });
-      return null;
-    }
-
-    const data = (await resp.json()) as GeminiApiPayload;
     const text = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || null;
     logEvent('info', 'gemini_text_call', {
       cacheKey: params.cacheKey,

@@ -318,6 +318,22 @@ export function OptionsApp({
                 </div>
               </div>
 
+              <div>
+                <label className="mb-1.5 block text-xs font-medium text-slate-300">
+                  Gemini API Key (Optional Override for AI Agent &amp; Coach)
+                </label>
+                <input
+                  type="password"
+                  value={settings.geminiApiKey ?? ''}
+                  onChange={(e) => setSettings({ ...settings, geminiApiKey: e.target.value })}
+                  placeholder="Optional: paste your Google AI Studio Gemini API key"
+                  className="w-full rounded-xl border border-borderSubtle bg-canvas px-3 py-2 text-xs text-white outline-none focus:border-accent"
+                />
+                <p className="mt-1 text-[11px] text-slate-500">
+                  Leave empty to use the server&apos;s built-in Gemini key + Web Search Agent.
+                </p>
+              </div>
+
               <div className="flex justify-end">
                 <button
                   type="submit"

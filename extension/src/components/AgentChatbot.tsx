@@ -154,7 +154,14 @@ export function AgentChatbot({
     setQuestion('');
 
     try {
-      const resp = await askAICoach(clean, historyPayload);
+      let resp;
+      try {
+        resp = await askAICoach(clean, historyPayload);
+      } catch {
+        // Automatic single retry handles Render free-tier cold start seamlessly
+        await new Promise((r) => setTimeout(r, 1500));
+        resp = await askAICoach(clean, historyPayload);
+      }
       setMessages((prev) => [
         ...prev,
         {

@@ -6,7 +6,6 @@
   let lastSubmittedCode = '';
   let lastSubmittedLang = '';
   let lastSubmittedSlug = '';
-  let lastSubmitAt = 0;
   const pendingSubmissionIds = new Set<string>();
   const processedCheckIds = new Set<string>();
 
@@ -76,7 +75,6 @@
         if (parsed.typed_code) lastSubmittedCode = parsed.typed_code;
         if (parsed.lang) lastSubmittedLang = parsed.lang;
         lastSubmittedSlug = getSlugFromLocation();
-        lastSubmitAt = Date.now();
       } catch {
         // ignore non-JSON body
       }
@@ -90,7 +88,6 @@
         const submitJson = (await submitClone.json()) as { submission_id?: string | number };
         if (submitJson?.submission_id !== undefined && submitJson?.submission_id !== null) {
           pendingSubmissionIds.add(String(submitJson.submission_id));
-          lastSubmitAt = Date.now();
         }
       } catch {
         // ignore non-JSON submit response
@@ -118,10 +115,11 @@
         };
 
         const effectiveId = String(payload.submission_id || checkSubmissionId);
+        const currentSlug = getSlugFromLocation();
         const belongsToRealSubmit =
-          pendingSubmissionIds.has(effectiveId) ||
-          pendingSubmissionIds.has(checkSubmissionId) ||
-          (lastSubmitAt > 0 && Date.now() - lastSubmitAt < 120_000);
+          (pendingSubmissionIds.has(effectiveId) ||
+            pendingSubmissionIds.has(checkSubmissionId)) &&
+          (!lastSubmittedSlug || !currentSlug || lastSubmittedSlug === currentSlug);
 
         if (belongsToRealSubmit && payload.state === 'SUCCESS' && payload.status_msg) {
           const checkId = `${effectiveId}:${payload.status_msg}`;
@@ -133,7 +131,7 @@
               const oldest = processedCheckIds.values().next().value;
               if (oldest) processedCheckIds.delete(oldest);
             }
-            const slug = getSlugFromLocation() || lastSubmittedSlug;
+            const slug = currentSlug || lastSubmittedSlug;
             const rawCode = payload.code || readMonacoCode() || lastSubmittedCode || '';
             const code = rawCode.trim().length >= 10 ? rawCode : '';
             const lang = payload.lang || payload.pretty_lang || lastSubmittedLang || readMonacoLanguage();

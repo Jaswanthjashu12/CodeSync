@@ -675,6 +675,7 @@ export interface ExtensionSettings {
   includeProblemHeaderComment: boolean;
   includePrivateReposInOAuth: boolean;
   autoRefreshMinutes: number;
+  geminiApiKey?: string;
 }
 
 export interface AuthState {
