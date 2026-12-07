@@ -17,11 +17,38 @@
   function readMonacoCode(): string {
     try {
       const monaco = (window as unknown as {
-        monaco?: { editor?: { getModels?: () => Array<{ getValue: () => string }> } };
+        monaco?: {
+          editor?: {
+            getEditors?: () => Array<{
+              getDomNode?: () => HTMLElement | null;
+              hasTextFocus?: () => boolean;
+              getModel?: () => { getValue?: () => string; isDisposed?: () => boolean } | null;
+            }>;
+            getModels?: () => Array<{
+              getValue: () => string;
+              getLanguageId?: () => string;
+              isDisposed?: () => boolean;
+            }>;
+          };
+        };
       }).monaco;
-      const models = monaco?.editor?.getModels?.();
-      if (models && models.length > 0) {
-        return models[0].getValue() || '';
+
+      // Prefer the currently visible/mounted Monaco code editor (tallest visible editor or focused editor)
+      const editors = monaco?.editor?.getEditors?.() ?? [];
+      const visibleEditors = editors.filter((ed) => {
+        const node = ed.getDomNode?.();
+        if (!node || node.offsetParent === null) return false;
+        const rect = node.getBoundingClientRect?.();
+        return !rect || rect.height >= 80;
+      });
+      const focused = visibleEditors.find((ed) => ed.hasTextFocus?.());
+      const activeEditor = focused ?? visibleEditors[visibleEditors.length - 1] ?? visibleEditors[0];
+      const editorVal = activeEditor?.getModel?.()?.getValue?.() ?? '';
+      if (editorVal.trim()) return editorVal;
+
+      const models = (monaco?.editor?.getModels?.() ?? []).filter((m) => !m.isDisposed?.());
+      if (models.length > 0) {
+        return models[models.length - 1].getValue() || '';
       }
     } catch {
       // ignore
@@ -32,10 +59,28 @@
   function readMonacoLanguage(): string {
     try {
       const monaco = (window as unknown as {
-        monaco?: { editor?: { getModels?: () => Array<{ getLanguageId?: () => string }> } };
+        monaco?: {
+          editor?: {
+            getEditors?: () => Array<{
+              getDomNode?: () => HTMLElement | null;
+              getModel?: () => { getLanguageId?: () => string } | null;
+            }>;
+            getModels?: () => Array<{ getLanguageId?: () => string; isDisposed?: () => boolean }>;
+          };
+        };
       }).monaco;
-      const models = monaco?.editor?.getModels?.();
-      const langId = models?.[0]?.getLanguageId?.();
+      const editors = monaco?.editor?.getEditors?.() ?? [];
+      const visible = editors.find((ed) => {
+        const node = ed.getDomNode?.();
+        if (!node || node.offsetParent === null) return false;
+        const rect = node.getBoundingClientRect?.();
+        return !rect || rect.height >= 80;
+      });
+      const activeLang = visible?.getModel?.()?.getLanguageId?.();
+      if (activeLang) return activeLang;
+
+      const models = (monaco?.editor?.getModels?.() ?? []).filter((m) => !m.isDisposed?.());
+      const langId = models[models.length - 1]?.getLanguageId?.();
       if (langId) return langId;
     } catch {
       // ignore
@@ -49,13 +94,15 @@
     if (!data || data.source !== 'codesync-content') return;
 
     if (data.type === 'REQUEST_EDITOR_STATE') {
+      const slug = getSlugFromLocation();
+      const sameSubmittedProblem = Boolean(slug && lastSubmittedSlug && slug === lastSubmittedSlug);
       window.postMessage(
         {
           source: BRIDGE_SOURCE,
           type: 'EDITOR_STATE',
           requestId: data.requestId,
-          code: readMonacoCode() || lastSubmittedCode,
-          language: readMonacoLanguage() || lastSubmittedLang,
+          code: readMonacoCode() || (sameSubmittedProblem ? lastSubmittedCode : ''),
+          language: readMonacoLanguage() || (sameSubmittedProblem ? lastSubmittedLang : ''),
         },
         window.location.origin
       );

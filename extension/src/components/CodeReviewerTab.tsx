@@ -8,10 +8,25 @@ import {
   Play,
   Sparkles,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { runCodeReview } from '../services/sync';
 import type { ActiveProblemContext, CodeReviewResult } from '../types';
 import { Card, CardHeader, EmptyState, StatusBadge } from './ui/Card';
+
+function isMatchingHistoryReview(
+  review: CodeReviewResult | undefined,
+  active: ActiveProblemContext | null
+): boolean {
+  if (!review) return false;
+  if (!active) return false;
+  const sameTitle =
+    Boolean(review.problemTitle && active.title) &&
+    review.problemTitle!.trim().toLowerCase() === active.title.trim().toLowerCase();
+  const sameCode =
+    Boolean(review.originalCode.trim() && active.code.trim()) &&
+    review.originalCode.trim() === active.code.trim();
+  return sameTitle || sameCode;
+}
 
 export function CodeReviewerTab({
   activeProblem,
@@ -28,8 +43,23 @@ export function CodeReviewerTab({
   const [sampleInput, setSampleInput] = useState('');
   const [reviewing, setReviewing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [result, setResult] = useState<CodeReviewResult | null>(history[0] ?? null);
+  const [result, setResult] = useState<CodeReviewResult | null>(() =>
+    isMatchingHistoryReview(history[0], activeProblem) ? history[0] : null
+  );
   const [codeView, setCodeView] = useState<'improved' | 'original' | 'linebyline'>('improved');
+  const lastActiveSlugRef = useRef<string>(activeProblem?.titleSlug ?? '');
+
+  useEffect(() => {
+    const nextSlug = activeProblem?.titleSlug ?? '';
+    if (nextSlug && nextSlug !== lastActiveSlugRef.current) {
+      lastActiveSlugRef.current = nextSlug;
+      setCode(activeProblem?.code || '');
+      setLanguage(activeProblem?.language || 'java');
+      setProblemTitle(activeProblem?.title || '');
+      setError(null);
+      setResult(history.find((h) => isMatchingHistoryReview(h, activeProblem)) ?? null);
+    }
+  }, [activeProblem, history]);
 
   function handleLoadActiveCode() {
     if (!activeProblem?.code) {
@@ -40,6 +70,16 @@ export function CodeReviewerTab({
     setCode(activeProblem.code);
     setLanguage(activeProblem.language || 'java');
     setProblemTitle(activeProblem.title || '');
+    const matching = history.find((h) => isMatchingHistoryReview(h, activeProblem)) ?? null;
+    setResult(matching);
+  }
+
+  function handleClearEditor() {
+    setCode('');
+    setProblemTitle('');
+    setSampleInput('');
+    setResult(null);
+    setError(null);
   }
 
   async function handleRunReview(e: React.FormEvent) {
@@ -74,16 +114,27 @@ export function CodeReviewerTab({
           subtitle="Analyzes correctness, line-by-line logic, variables, dry run, complexity, edge cases, and Java/DSA pitfalls while preserving your original code"
           icon={<Code2 className="h-4 w-4" />}
           action={
-            activeProblem?.code ? (
-              <button
-                type="button"
-                onClick={handleLoadActiveCode}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-borderSubtle bg-surfaceElevated px-3 py-1.5 text-xs font-medium text-cyan-300 hover:text-white"
-              >
-                <Download className="h-3.5 w-3.5" />
-                Load Active LeetCode Code
-              </button>
-            ) : null
+            <div className="flex flex-wrap items-center gap-2">
+              {activeProblem?.code ? (
+                <button
+                  type="button"
+                  onClick={handleLoadActiveCode}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-borderSubtle bg-surfaceElevated px-3 py-1.5 text-xs font-medium text-cyan-300 hover:text-white"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  Load Active ({activeProblem.title || 'LeetCode'})
+                </button>
+              ) : null}
+              {code || result ? (
+                <button
+                  type="button"
+                  onClick={handleClearEditor}
+                  className="rounded-xl border border-borderSubtle bg-canvas px-3 py-1.5 text-xs text-slate-300 hover:text-white"
+                >
+                  Clear
+                </button>
+              ) : null}
+            </div>
           }
         />
 
@@ -163,6 +214,32 @@ export function CodeReviewerTab({
         </form>
       </Card>
 
+      {history.length > 0 ? (
+        <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+          <span className="font-medium text-slate-400">Recent Reviews:</span>
+          {history.slice(0, 5).map((item, idx) => (
+            <button
+              key={`${item.generatedAt}-${idx}`}
+              type="button"
+              onClick={() => {
+                setResult(item);
+                setCode(item.originalCode);
+                setLanguage(item.language);
+                setProblemTitle(item.problemTitle || '');
+                setError(null);
+              }}
+              className={`rounded-lg border px-2.5 py-1 transition ${
+                result?.generatedAt === item.generatedAt && result?.originalCode === item.originalCode
+                  ? 'border-cyan-500/50 bg-cyan-500/15 text-cyan-200'
+                  : 'border-borderSubtle bg-canvas text-slate-300 hover:border-indigo-500/40'
+              }`}
+            >
+              {item.problemTitle || `${item.language} snippet`}
+            </button>
+          ))}
+        </div>
+      ) : null}
+
       {!result ? (
         <Card>
           <EmptyState
@@ -197,6 +274,9 @@ export function CodeReviewerTab({
                   <StatusBadge tone="indigo">
                     {result.source === 'gemini' ? 'Gemini AI' : 'Static + AST Analyzer'}
                   </StatusBadge>
+                  {result.problemTitle ? (
+                    <StatusBadge tone="cyan">Problem: {result.problemTitle}</StatusBadge>
+                  ) : null}
                 </div>
                 <p className="mt-2 text-xs text-slate-200">{result.correctnessSummary}</p>
               </div>

@@ -343,7 +343,13 @@ function analyzeStaticCode(input: CodeReviewInput): CodeReviewResult {
     .slice(0, 60);
 
   const variableTracking = extractVariables(lines, language);
-  const sampleInput = input.sampleInput?.trim() || 'Sample input (e.g. n = 4, nums = [2, 7, 11, 15])';
+  const sigMatch = originalCode.match(
+    /(?:public|private|protected)?\s*(?:static\s+)?[\w<>[\]]+\s+([a-zA-Z_]\w*)\s*\(([^)]*)\)/
+  );
+  const derivedParams = sigMatch?.[2]?.trim()
+    ? `Input matching (${sigMatch[2].trim()})`
+    : `Input matching ${input.problemTitle || 'your function parameters'}`;
+  const sampleInput = input.sampleInput?.trim() || derivedParams;
 
   const hasBug = issues.some((x) => x.severity === 'bug');
   const correctnessVerdict: CodeReviewResult['correctnessVerdict'] = hasBug
@@ -432,9 +438,12 @@ export async function reviewCode(input: CodeReviewInput): Promise<CodeReviewResu
   }
 
   const prompt = `You are a Principal Software Engineer reviewing ${input.language} DSA code${
-    input.problemTitle ? ` for "${input.problemTitle}"` : ''
+    input.problemTitle ? ` specifically for "${input.problemTitle}"` : ''
   }.
-Analyze correctness, complexity, edge cases, unnecessary loops, repeated calculations, overflow, memory waste, and Java pitfalls. Keep improvedCode separate from originalCode.
+Analyze correctness, complexity, edge cases, unnecessary loops, repeated calculations, overflow, memory waste, and Java pitfalls.
+CRITICAL RULES:
+- Review ONLY the exact Submitted Code below. Never invent or substitute code from a different problem or algorithm.
+- Keep originalCode unchanged; improvedCode MUST keep the exact same method/function signature and fix only bugs/inefficiencies inside the submitted logic.
 
 Code:
 \`\`\`${input.language}
@@ -445,7 +454,7 @@ Return strict JSON matching:
 {
   "correctnessVerdict": "Likely Correct" | "Needs Edge-Case Fixes" | "Potential Bug Detected",
   "correctnessSummary": "concise summary",
-  "improvedCode": "clean improved version preserving intent",
+  "improvedCode": "clean improved version keeping exact method signature & problem logic",
   "timeComplexity": "O(...)",
   "spaceComplexity": "O(...)",
   "dryRun": { "sampleInput": "...", "steps": ["..."], "expectedOutputNote": "..." },
@@ -463,13 +472,21 @@ Return strict JSON matching:
     prompt,
     temperature: 0.2,
     maxOutputTokens: 1300,
-    cacheKey: hashPromptKey('review', `${input.language}:${input.problemTitle || ''}:${input.code}`),
+    cacheKey: hashPromptKey(
+      'review-v2',
+      `${input.language}:${input.problemTitle || ''}:${input.sampleInput || ''}:${input.code}`
+    ),
     ttlMs: 20 * 60 * 1000,
   });
 
   if (!parsed || typeof parsed.correctnessSummary !== 'string') {
     return baseline;
   }
+
+  const candidateImproved =
+    typeof parsed.improvedCode === 'string' && parsed.improvedCode.trim()
+      ? parsed.improvedCode
+      : '';
 
   return {
     ...baseline,
@@ -478,8 +495,8 @@ Return strict JSON matching:
     correctnessSummary: parsed.correctnessSummary || baseline.correctnessSummary,
     originalCode: input.code,
     improvedCode:
-      typeof parsed.improvedCode === 'string' && parsed.improvedCode.trim()
-        ? parsed.improvedCode
+      candidateImproved && isImprovedCodeAligned(input.code, candidateImproved)
+        ? candidateImproved
         : baseline.improvedCode,
     timeComplexity: parsed.timeComplexity || baseline.timeComplexity,
     spaceComplexity: parsed.spaceComplexity || baseline.spaceComplexity,
@@ -492,4 +509,33 @@ Return strict JSON matching:
     approaches: parsed.approaches?.length ? parsed.approaches : baseline.approaches,
     generatedAt: new Date().toISOString(),
   };
+}
+
+export function isImprovedCodeAligned(originalCode: string, improvedCode: string): boolean {
+  const fnMatch = originalCode.match(
+    /(?:public|private|protected)?\s*(?:static\s+)?[\w<>[\]]+\s+([a-zA-Z_]\w*)\s*\(|def\s+([a-zA-Z_]\w*)\s*\(|function\s+([a-zA-Z_]\w*)\s*\(/
+  );
+  const fnName = fnMatch?.[1] || fnMatch?.[2] || fnMatch?.[3];
+  if (fnName && !new RegExp(`\\b${fnName}\\b`).test(improvedCode)) {
+    return false;
+  }
+
+  const origTokens = new Set(
+    originalCode
+      .toLowerCase()
+      .split(/[^a-z0-9_]+/)
+      .filter((t) => t.length >= 3)
+  );
+  if (origTokens.size === 0) return true;
+  const impTokens = new Set(
+    improvedCode
+      .toLowerCase()
+      .split(/[^a-z0-9_]+/)
+      .filter((t) => t.length >= 3)
+  );
+  let overlap = 0;
+  for (const t of origTokens) {
+    if (impTokens.has(t)) overlap++;
+  }
+  return overlap / origTokens.size >= 0.25;
 }

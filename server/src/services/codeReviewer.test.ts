@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { reviewCode } from './codeReviewer.js';
+import { isImprovedCodeAligned, reviewCode } from './codeReviewer.js';
 
 test('reviewCode detects Java pitfalls, midpoint overflow, nested loops, and preserves original code', async () => {
   const buggyJava = `public class Solution {
@@ -26,6 +26,7 @@ test('reviewCode detects Java pitfalls, midpoint overflow, nested loops, and pre
 
   assert.equal(result.originalCode, buggyJava);
   assert.notEqual(result.improvedCode, buggyJava);
+  assert.equal(result.dryRun.sampleInput.includes('[2, 7, 11, 15]'), false);
   assert.ok(result.issues.some((i) => i.title.includes('overflow')));
   assert.ok(result.issues.some((i) => i.title.includes('Nested loop')));
   assert.ok(result.issues.some((i) => i.title.includes('String comparison using ==')));
@@ -34,4 +35,19 @@ test('reviewCode detects Java pitfalls, midpoint overflow, nested loops, and pre
   assert.equal(result.approaches.length, 3);
   assert.ok(result.lineByLine.length > 5);
   assert.ok(result.variableTracking.some((v) => v.name === 'mid'));
+
+  assert.equal(
+    isImprovedCodeAligned(
+      'class Solution { public int levelOrderBottom(TreeNode root) { return 0; } }',
+      'class Solution { public int levelOrderBottom(TreeNode root) { if (root == null) return 0; return 1; } }'
+    ),
+    true
+  );
+  assert.equal(
+    isImprovedCodeAligned(
+      'class Solution { public int levelOrderBottom(TreeNode root) { return 0; } }',
+      'class Solution { public int[] twoSum(int[] nums, int target) { return new int[]{}; } }'
+    ),
+    false
+  );
 });
