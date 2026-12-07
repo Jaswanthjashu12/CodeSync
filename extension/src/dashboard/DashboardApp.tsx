@@ -4,8 +4,6 @@ import {
   Award,
   BookOpen,
   Brain,
-  Briefcase,
-  CalendarClock,
   CheckCircle2,
   Code2,
   ExternalLink,
@@ -21,7 +19,6 @@ import {
   Loader2,
   LogOut,
   MessageSquare,
-  Mic,
   RefreshCw,
   Search,
   Settings,
@@ -42,15 +39,11 @@ import { Card, CardHeader, EmptyState, StatusBadge } from '../components/ui/Card
 import { TabErrorBoundary, TabSkeleton } from '../components/ui/ErrorBoundary';
 import { AICoachTab } from '../components/AICoachTab';
 import { CodeReviewerTab } from '../components/CodeReviewerTab';
-import { CompanyPrepTab } from '../components/CompanyPrepTab';
 import { DSAMentorTab } from '../components/DSAMentorTab';
 import { GitHubIntelligenceTab } from '../components/GitHubIntelligenceTab';
 import { LearningRoadmapTab } from '../components/LearningRoadmapTab';
 import { DailyPromptHubTab } from '../components/DailyPromptHubTab';
-import { MockInterviewTab } from '../components/MockInterviewTab';
-import { PlacementReadinessTab } from '../components/PlacementReadinessTab';
 import { ProblemGuideModal } from '../components/ProblemGuideModal';
-import { SmartRevisionTab } from '../components/SmartRevisionTab';
 import { UploadModal } from '../components/UploadModal';
 import { OptionsApp } from '../options/OptionsApp';
 import {
@@ -75,10 +68,6 @@ type TabKey =
   | 'code_reviewer'
   | 'roadmap'
   | 'daily_prompts'
-  | 'revision'
-  | 'mock_interview'
-  | 'company_prep'
-  | 'readiness'
   | 'github'
   | 'settings'
   | 'ai';
@@ -105,7 +94,6 @@ export function DashboardApp() {
   const [bannerSuccess, setBannerSuccess] = useState<string | null>(null);
   const [showUploadModal, setShowUploadModal] = useState(false);
   const [showGuideModal, setShowGuideModal] = useState(false);
-  const [interviewCompany, setInterviewCompany] = useState<string>('Google');
   const [selectedTopic, setSelectedTopic] = useState<LeetCodeTopicStat | null>(null);
   const [topicProblems, setTopicProblems] = useState<TopicSolvedProblemItem[]>([]);
   const [topicProblemsLoading, setTopicProblemsLoading] = useState(false);
@@ -291,10 +279,6 @@ export function DashboardApp() {
     { key: 'code_reviewer', label: 'AI Code Reviewer', icon: FileSearch },
     { key: 'roadmap', label: 'Learning Roadmap', icon: GraduationCap },
     { key: 'daily_prompts', label: 'Daily Prompt Hub', icon: MessageSquare },
-    { key: 'revision', label: 'Smart Revision', icon: CalendarClock },
-    { key: 'mock_interview', label: 'Mock Interviews', icon: Mic },
-    { key: 'company_prep', label: 'Company Preparation', icon: Briefcase },
-    { key: 'readiness', label: 'Placement Readiness', icon: ShieldCheck },
     { key: 'github', label: 'GitHub Intelligence', icon: GitBranch },
     { key: 'settings', label: 'Settings', icon: Settings },
     { key: 'ai', label: 'AI Coach', icon: Sparkles },
@@ -1309,56 +1293,6 @@ export function DashboardApp() {
               <DailyPromptHubTab
                 roadmap={data.adaptiveRoadmap}
                 progress={data.roadmapProgress}
-              />
-            </Suspense>
-          </TabErrorBoundary>
-        ) : null}
-
-        {/* SMART REVISION TAB */}
-        {tab === 'revision' ? (
-          <TabErrorBoundary resetKey="revision">
-            <Suspense fallback={<TabSkeleton />}>
-              <SmartRevisionTab plan={data.revisionPlan} onUpdated={loadState} />
-            </Suspense>
-          </TabErrorBoundary>
-        ) : null}
-
-        {/* MOCK INTERVIEWS TAB */}
-        {tab === 'mock_interview' ? (
-          <TabErrorBoundary resetKey="mock_interview">
-            <Suspense fallback={<TabSkeleton />}>
-              <MockInterviewTab
-                history={data.mockInterviewHistory}
-                initialCompany={interviewCompany}
-                onUpdated={loadState}
-              />
-            </Suspense>
-          </TabErrorBoundary>
-        ) : null}
-
-        {/* COMPANY PREPARATION TAB */}
-        {tab === 'company_prep' ? (
-          <TabErrorBoundary resetKey="company_prep">
-            <Suspense fallback={<TabSkeleton />}>
-              <CompanyPrepTab
-                companies={data.companyProfiles}
-                onUpdated={loadState}
-                onStartMockInterview={(companyName) => {
-                  setInterviewCompany(companyName);
-                  setTab('mock_interview');
-                }}
-              />
-            </Suspense>
-          </TabErrorBoundary>
-        ) : null}
-
-        {/* PLACEMENT READINESS TAB */}
-        {tab === 'readiness' ? (
-          <TabErrorBoundary resetKey="readiness">
-            <Suspense fallback={<TabSkeleton />}>
-              <PlacementReadinessTab
-                report={data.placementReadiness}
-                onUpdated={loadState}
               />
             </Suspense>
           </TabErrorBoundary>
