@@ -207,6 +207,51 @@ const CONCEPT_KB: ConceptKnowledgeEntry[] = [
     javaTip: 'In Java use `Collections.reverseOrder()` or `(a, b) -> Integer.compare(b, a)` rather than `b - a` (overflow bug on `Integer.MIN_VALUE`).',
     pitfalls: 'Using `a - b` comparator causes signed integer overflow.',
   },
+  {
+    keywords: ['linked list', 'linkedlist', 'singly linked', 'doubly linked', 'listnode'],
+    title: 'Linked List (Dummy Head, Fast/Slow Pointers & In-Place Reversal)',
+    summary:
+      'Linear nodes linked via `next` (and optionally `prev`) references rather than contiguous arrays, enabling O(1) splicing once positioned.',
+    complexity: 'O(N) traversal/search, O(1) head insert/delete, O(1) space for iterative pointer manipulation',
+    javaTip: 'Use a `ListNode dummy = new ListNode(0, head);` sentinel to eliminate head edge-case branches, and always save `ListNode next = curr.next;` before mutating `curr.next`.',
+    pitfalls: 'NullPointerException when reading `fast.next.next` without checking `fast != null && fast.next != null`, forgetting to break cycles, or losing the remaining list tail during reversal.',
+  },
+  {
+    keywords: ['binary tree', 'binary search tree', 'bst', 'tree traversal', 'preorder', 'inorder', 'postorder'],
+    title: 'Binary Trees & BST (DFS Traversals, BFS & Recursion Bounds)',
+    summary:
+      'Hierarchical pointer structures solved recursively via Preorder/Inorder/Postorder DFS or iteratively layer-by-layer with an `ArrayDeque` BFS queue.',
+    complexity: 'O(N) time visiting each node once; O(H) recursion stack (O(log N) balanced, O(N) skewed)',
+    javaTip: 'For BST validation pass `(long min, long max)` bounds downward rather than comparing only immediate children; use Inorder DFS for sorted Kth-smallest order.',
+    pitfalls: 'Using `Integer.MIN_VALUE`/`Integer.MAX_VALUE` bounds fails when node values equal `-2^31` or `2^31 - 1` (use `Long.MIN_VALUE` / `null` wrappers instead).',
+  },
+  {
+    keywords: ['hashmap', 'hashset', 'hash table', 'hashing', 'collision'],
+    title: 'HashMap & HashSet (O(1) Average Lookup & Frequency Counting)',
+    summary:
+      'Maps keys via `hashCode()` + bucket indexing (Java 8+ converts crowded >=8-node buckets with table >=64 to balanced red-black trees) for amortized O(1) get/put.',
+    complexity: 'O(1) average lookup/insert, O(N) space',
+    javaTip: 'Use `map.getOrDefault(k, 0) + 1`, `map.merge(k, 1, Integer::sum)`, or `map.computeIfAbsent(k, x -> new ArrayList<>())`.',
+    pitfalls: 'Mutating a key object after inserting into a `HashMap`/`HashSet`, or forgetting to override both `equals()` and `hashCode()` on custom keys.',
+  },
+  {
+    keywords: ['stack', 'queue', 'arraydeque', 'lifo', 'fifo'],
+    title: 'Stack (LIFO) & Queue / Deque (FIFO)',
+    summary:
+      'Stacks reverse or match nested structure (brackets, expression evaluation, DFS), while Queues process FIFO level-order frontiers (BFS, sliding maxima with Deque).',
+    complexity: 'O(1) amortized `push`/`pop`/`offer`/`poll` per element',
+    javaTip: 'In modern Java 17 always prefer `Deque<T> dq = new ArrayDeque<>();` over legacy `Stack<T>` or `LinkedList<T>` (`ArrayDeque` avoids Vector lock overhead & per-node allocations).',
+    pitfalls: 'Calling `pop()`/`peek()` on an empty stack (`NoSuchElementException` vs `poll()` returning `null`), and pushing `null` into `ArrayDeque` (disallowed).',
+  },
+  {
+    keywords: ['bfs', 'dfs', 'graph', 'islands', 'shortest path'],
+    title: 'Graphs: BFS, DFS & Grid Traversal',
+    summary:
+      'Explores vertices/edges via adjacency lists (`List<List<Integer>>` or `Map`) with a `visited` guard; BFS guarantees shortest unweighted path, while DFS explores deep paths/cycles.',
+    complexity: 'O(V + E) time and O(V + E) space',
+    javaTip: 'Mark `visited[v] = true` right when **enqueuing** in BFS (not after polling) to prevent exponential duplicate queue entries.',
+    pitfalls: 'Forgetting `visited` on cyclic graphs (infinite recursion / TLE) or building O(V^2) adjacency matrix for sparse graphs (`V <= 10^5`).',
+  },
 ];
 
 // Build fast lookup indices once at module load
@@ -252,11 +297,15 @@ const STOP_WORDS = new Set([
   'did', 'for', 'of', 'in', 'on', 'at', 'to', 'from', 'with', 'about', 'into',
   'by', 'and', 'or', 'me', 'my', 'i', 'you', 'your', 'please', 'tell', 'give',
   'explain', 'search', 'find', 'look', 'up', 'show', 'prepare', 'help', 'using',
-  'day', 'days',
+  'day', 'days', 'have', 'doubt', 'question', 'regarding', 'stuck', 'understand',
 ]);
 
+function splitCamelCase(text: string): string {
+  return text.replace(/([a-z])([A-Z])/g, '$1 $2');
+}
+
 function tokenize(text: string): string[] {
-  return text
+  return splitCamelCase(text)
     .toLowerCase()
     .replace(/[^a-z0-9-]+/g, ' ')
     .split(/\s+/)
@@ -264,11 +313,15 @@ function tokenize(text: string): string[] {
 }
 
 export function cleanSearchQuery(raw: string): string {
-  return raw
-    .trim()
-    .replace(/^(please\s+)?(search(\s+the\s+web|\s+online)?(\s+for)?|look\s+up|find(\s+out)?|tell\s+me(\s+about)?|explain|what\s+is(\s+the)?|what\s+are|who\s+is|how\s+does|how\s+to|define)\s+/i, '')
+  const expanded = splitCamelCase(raw.trim());
+  const cleaned = expanded
+    .replace(
+      /^(please\s+)?(i\s+have\s+a\s+doubt(\s+(in|on|about))?|i\s+have\s+a\s+question(\s+(in|on|about))?|doubt(\s+(in|on|about))?|help\s+me(\s+with)?|can\s+you(\s+please)?\s+(explain|tell\s+me|search|help)|search(\s+the\s+web|\s+online)?(\s+for)?|look\s+up|find(\s+out)?|tell\s+me(\s+about)?|explain|what\s+is(\s+the)?|what\s+are|who\s+is|how\s+does|how\s+do|how\s+to|define)\s+/i,
+      ''
+    )
     .replace(/[?!.]+$/g, '')
-    .trim() || raw.trim();
+    .trim();
+  return cleaned || expanded;
 }
 
 export function searchCurriculumAndProblems(query: string): {
@@ -335,9 +388,14 @@ export function searchCurriculumAndProblems(query: string): {
 }
 
 function findConceptMatch(query: string): ConceptKnowledgeEntry | null {
-  const lower = query.toLowerCase();
+  const normalized = splitCamelCase(query).toLowerCase();
   for (const entry of CONCEPT_KB) {
-    if (entry.keywords.some((kw) => lower.includes(kw))) {
+    if (
+      entry.keywords.some((kw) => {
+        const escaped = kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        return new RegExp(`(?:^|[^a-z0-9])${escaped}(?:$|[^a-z0-9])`).test(normalized);
+      })
+    ) {
       return entry;
     }
   }

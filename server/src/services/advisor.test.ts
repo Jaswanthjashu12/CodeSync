@@ -199,5 +199,16 @@ test('AI Search Agent resolves curriculum days, DSA concepts, and open web queri
   assert.ok(kadaneResp.reply.includes('O(n) time'));
   assert.equal(kadaneResp.reply.includes('Smart Revision'), false);
   assert.equal(kadaneResp.reply.includes('Mock Interviews'), false);
+
+  assert.equal(cleanSearchQuery('i have a doubt in linkedList'), 'linked List');
+  const linkedListResp = await runCoachAgent({
+    question: 'i have a doubt in linkedList',
+    baseline,
+    snapshot: { leetcode: null, github: { connected: false } },
+    searchWebFn: async () => [],
+    fetchProblemFn: async () => null,
+  });
+  assert.ok(linkedListResp.reply.includes('Linked List'));
+  assert.ok(linkedListResp.reply.includes('dummy'));
   assert.ok(typeof answerCoachQuestion === 'function');
 });

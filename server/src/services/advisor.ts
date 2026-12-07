@@ -223,7 +223,7 @@ const CURATED_PRACTICE_BANK: Array<{
 ];
 
 function computeSkillRadar(lc: LeetCodeProfileData): SkillRadarPoint[] {
-  const tagMap = new Map(lc.topics.map((t) => [t.tagName.toLowerCase(), t.problemsSolved]));
+  const tagMap = new Map((lc.topics ?? []).map((t) => [t.tagName.toLowerCase(), t.problemsSolved]));
   return RADAR_PILLARS.map((pillar) => {
     const solvedCount = pillar.tags.reduce((acc, tag) => acc + (tagMap.get(tag) ?? 0), 0);
     const score = Math.min(100, Math.round((solvedCount / pillar.targetCount) * 100));
@@ -398,7 +398,7 @@ function computeAnalyticalRecommendations(input: AdvisorInput): RecommendationsR
 
   // 2. Topic gap analysis
   const solvedByTag = new Map(
-    lc.topics.map((t) => [t.tagName.toLowerCase(), Math.max(0, Number(t.problemsSolved) || 0)])
+    (lc.topics ?? []).map((t) => [t.tagName.toLowerCase(), Math.max(0, Number(t.problemsSolved) || 0)])
   );
   const weakTopics = CORE_TOPICS.map((core) => ({
     tagName: core.name,
@@ -410,7 +410,7 @@ function computeAnalyticalRecommendations(input: AdvisorInput): RecommendationsR
 
   // Only recognize topics with >= 3 solved problems (or >=1 when total < 10) as strong topics
   const strongThreshold = total < 10 ? 1 : 3;
-  const strongTopics = lc.topics
+  const strongTopics = (lc.topics ?? [])
     .filter((t) => (Number(t.problemsSolved) || 0) >= strongThreshold)
     .slice(0, 6)
     .map((t) => ({
@@ -419,7 +419,7 @@ function computeAnalyticalRecommendations(input: AdvisorInput): RecommendationsR
       problemsSolved: Math.max(0, Number(t.problemsSolved) || 0),
     }));
 
-  if (lc.availability.topics && lc.topics.length > 0) {
+  if ((lc.availability?.topics ?? true) && (lc.topics?.length ?? 0) > 0) {
     const gapThreshold = Math.max(3, Math.floor(total * 0.04));
     const weakCoreTopics = weakTopics
       .filter((t) => t.problemsSolved < gapThreshold)
@@ -439,7 +439,7 @@ function computeAnalyticalRecommendations(input: AdvisorInput): RecommendationsR
       });
     }
 
-    const topTopic = lc.topics[0];
+    const topTopic = lc.topics?.[0];
     if (topTopic && topTopic.problemsSolved > 0 && total >= 20 && topTopic.problemsSolved / total > 0.45) {
       recommendations.push({
         id: 'diversify-topics',
@@ -521,7 +521,7 @@ function computeAnalyticalRecommendations(input: AdvisorInput): RecommendationsR
     35,
     Math.round((safeMedium / 65) * 23 + (safeHard / 20) * 12)
   );
-  const hasTopicData = lc.availability.topics && lc.topics.length > 0;
+  const hasTopicData = Boolean(lc.availability?.topics ?? true) && (lc.topics?.length ?? 0) > 0;
   const coveredCore = CORE_TOPICS.filter(
     (core) => (solvedByTag.get(core.name.toLowerCase()) ?? 0) >= 3
   ).length;
@@ -612,7 +612,7 @@ export async function generateRecommendations(input: AdvisorInput): Promise<Reco
   }
 
   const lc = input.leetcode;
-  const topTopics = lc.topics.slice(0, 8).map((t) => `${t.tagName}:${t.problemsSolved}`);
+  const topTopics = (lc.topics ?? []).slice(0, 8).map((t) => `${t.tagName}:${t.problemsSolved}`);
   const weakTopics = (baseline.weakTopics ?? []).slice(0, 4).map((t) => `${t.tagName}:${t.problemsSolved}`);
   const stateSignature = `${lc.username}:${lc.totalSolved}:${lc.mediumSolved}:${lc.hardSolved}:${lc.streak ?? 'na'}:${input.github.syncedSolutionsCount ?? 0}`;
 
