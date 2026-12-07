@@ -32,7 +32,7 @@ export const DEFAULT_SETTINGS: ExtensionSettings = {
   selectedRepoBranch: 'main',
   rootFolder: DEFAULT_ROOT_FOLDER,
   enableSolutionUpload: false,
-  autoUploadOnAccept: false,
+  autoUploadOnAccept: true,
   includeProblemHeaderComment: true,
   includePrivateReposInOAuth: false,
   autoRefreshMinutes: 30,

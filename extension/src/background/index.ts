@@ -214,12 +214,12 @@ chrome.runtime.onMessage.addListener((message: RuntimeMessage, _sender, sendResp
 
         const [settings, auth] = await Promise.all([getSettings(), getAuthState()]);
         if (
-          settings.enableSolutionUpload &&
           settings.autoUploadOnAccept &&
           auth.connected &&
           hasRepoWriteAccess(auth) &&
           settings.selectedRepoOwner &&
           settings.selectedRepoName &&
+          context.accepted &&
           context.syncState !== 'synced' &&
           context.code.trim().length >= 20
         ) {
@@ -267,6 +267,13 @@ chrome.runtime.onMessage.addListener((message: RuntimeMessage, _sender, sendResp
         const active = p.problem || (await getLocalValue('activeProblem'));
         if (!active) {
           sendResponse({ ok: false, error: 'No active LeetCode problem found.' });
+          return;
+        }
+        if (!active.accepted) {
+          sendResponse({
+            ok: false,
+            error: 'Submit an Accepted solution on LeetCode first before uploading to GitHub.',
+          });
           return;
         }
 

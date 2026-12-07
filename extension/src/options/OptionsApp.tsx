@@ -411,8 +411,15 @@ export function OptionsApp({
                         checked={settings.enableSolutionUpload}
                         onChange={(e) => {
                           const checked = e.target.checked;
-                          setSettings({ ...settings, enableSolutionUpload: checked });
-                          saveSettings({ enableSolutionUpload: checked });
+                          setSettings({
+                            ...settings,
+                            enableSolutionUpload: checked,
+                            ...(checked ? { autoUploadOnAccept: true } : {}),
+                          });
+                          saveSettings({
+                            enableSolutionUpload: checked,
+                            ...(checked ? { autoUploadOnAccept: true } : {}),
+                          });
                         }}
                         className="h-4 w-4 rounded border-borderSubtle bg-surface text-accent"
                       />
@@ -662,9 +669,9 @@ export function OptionsApp({
                     className="mt-0.5 h-4 w-4 rounded border-borderSubtle bg-surface text-accent"
                   />
                   <div>
-                    <p className="font-medium text-slate-100">Auto-upload on Accepted submission</p>
+                    <p className="font-medium text-slate-100">Auto-upload ONLY when solution is Submitted &amp; Accepted</p>
                     <p className="mt-0.5 text-[11px] text-slate-400">
-                      Automatically commit solutions to GitHub whenever LeetCode reports Accepted.
+                      Commits your code to GitHub automatically only after clicking Submit and passing all test cases (ignores Run tests).
                     </p>
                   </div>
                 </label>

@@ -606,8 +606,14 @@ function renderWidget(): void {
               : `
             <div class="actions">
               <button class="btn-primary" id="cs-open-upload" ${
-                !isConnected || !selectedRepo || state === 'uploading' ? 'disabled' : ''
-              }>
+                !isConnected || !selectedRepo || !currentContext?.accepted || state === 'uploading'
+                  ? 'disabled'
+                  : ''
+              } title="${
+                !currentContext?.accepted
+                  ? 'Submit an Accepted solution on LeetCode first'
+                  : 'Upload solution to GitHub'
+              }">
                 ${state === 'synced' ? 'Re-upload to GitHub' : 'Upload to GitHub'}
               </button>
               <button class="btn-secondary" id="cs-quick-explain">Approach</button>

@@ -6,6 +6,8 @@
   let lastSubmittedCode = '';
   let lastSubmittedLang = '';
   let lastSubmittedSlug = '';
+  let lastSubmitAt = 0;
+  const pendingSubmissionIds = new Set<string>();
   const processedCheckIds = new Set<string>();
 
   function getSlugFromLocation(): string {
@@ -65,13 +67,16 @@
   window.fetch = async function patchedFetch(input: RequestInfo | URL, init?: RequestInit) {
     const urlStr = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
 
+    const isSubmitRequest = urlStr.includes('/problems/') && urlStr.includes('/submit/');
+
     // Capture outgoing submit payload
-    if (urlStr.includes('/problems/') && urlStr.includes('/submit/') && init?.body && typeof init.body === 'string') {
+    if (isSubmitRequest && init?.body && typeof init.body === 'string') {
       try {
         const parsed = JSON.parse(init.body) as { lang?: string; typed_code?: string };
         if (parsed.typed_code) lastSubmittedCode = parsed.typed_code;
         if (parsed.lang) lastSubmittedLang = parsed.lang;
         lastSubmittedSlug = getSlugFromLocation();
+        lastSubmitAt = Date.now();
       } catch {
         // ignore non-JSON body
       }
@@ -79,13 +84,31 @@
 
     const response = await originalFetch(input, init);
 
-    // Observe submission polling check response
-    if (urlStr.includes('/submissions/detail/') && urlStr.includes('/check/')) {
+    if (isSubmitRequest) {
+      try {
+        const submitClone = response.clone();
+        const submitJson = (await submitClone.json()) as { submission_id?: string | number };
+        if (submitJson?.submission_id !== undefined && submitJson?.submission_id !== null) {
+          pendingSubmissionIds.add(String(submitJson.submission_id));
+          lastSubmitAt = Date.now();
+        }
+      } catch {
+        // ignore non-JSON submit response
+      }
+    }
+
+    // Observe ONLY real numeric submission polling check responses (never sample Run Code "runcode_" checks)
+    const numericCheckMatch = urlStr.match(/\/submissions\/detail\/(\d+)\/check\//i);
+    if (numericCheckMatch && !urlStr.includes('runcode_')) {
+      const checkSubmissionId = numericCheckMatch[1];
       try {
         const cloned = response.clone();
         const payload = (await cloned.json()) as {
           state?: string;
           status_msg?: string;
+          run_success?: boolean;
+          total_correct?: number;
+          total_testcases?: number;
           submission_id?: string | number;
           lang?: string;
           pretty_lang?: string;
@@ -94,10 +117,18 @@
           code?: string;
         };
 
-        if (payload.state === 'SUCCESS' && payload.status_msg) {
-          const checkId = `${String(payload.submission_id || urlStr)}:${payload.status_msg}`;
+        const effectiveId = String(payload.submission_id || checkSubmissionId);
+        const belongsToRealSubmit =
+          pendingSubmissionIds.has(effectiveId) ||
+          pendingSubmissionIds.has(checkSubmissionId) ||
+          (lastSubmitAt > 0 && Date.now() - lastSubmitAt < 120_000);
+
+        if (belongsToRealSubmit && payload.state === 'SUCCESS' && payload.status_msg) {
+          const checkId = `${effectiveId}:${payload.status_msg}`;
           if (!processedCheckIds.has(checkId)) {
             processedCheckIds.add(checkId);
+            pendingSubmissionIds.delete(effectiveId);
+            pendingSubmissionIds.delete(checkSubmissionId);
             if (processedCheckIds.size > 50) {
               const oldest = processedCheckIds.values().next().value;
               if (oldest) processedCheckIds.delete(oldest);
@@ -121,7 +152,12 @@
               window.location.origin
             );
 
-            if (payload.status_msg === 'Accepted') {
+            const allCasesPassed =
+              payload.total_testcases === undefined ||
+              payload.total_correct === undefined ||
+              payload.total_correct === payload.total_testcases;
+
+            if (payload.status_msg === 'Accepted' && payload.run_success !== false && allCasesPassed) {
               window.postMessage(
                 {
                   source: BRIDGE_SOURCE,

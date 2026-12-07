@@ -54,7 +54,12 @@ export async function startGitHubOAuth(options?: {
 }): Promise<void> {
   if (options?.enableUpload !== undefined || options?.includePrivateRepos !== undefined) {
     await saveSettings({
-      ...(options.enableUpload !== undefined ? { enableSolutionUpload: options.enableUpload } : {}),
+      ...(options.enableUpload !== undefined
+        ? {
+            enableSolutionUpload: options.enableUpload,
+            ...(options.enableUpload ? { autoUploadOnAccept: true } : {}),
+          }
+        : {}),
       ...(options.includePrivateRepos !== undefined
         ? { includePrivateReposInOAuth: options.includePrivateRepos }
         : {}),
@@ -84,6 +89,9 @@ export async function claimOAuthTicket(ticket: string): Promise<AuthState> {
     authMethod: session.authMethod,
   };
   await saveAuthState(nextAuth);
+  if (hasRepoWriteAccess(nextAuth)) {
+    await saveSettings({ enableSolutionUpload: true, autoUploadOnAccept: true });
+  }
   await setLocalValue('lastError', null);
   return nextAuth;
 }
@@ -102,6 +110,9 @@ export async function connectGitHubWithPat(personalAccessToken: string): Promise
     authMethod: session.authMethod,
   };
   await saveAuthState(nextAuth);
+  if (hasRepoWriteAccess(nextAuth)) {
+    await saveSettings({ enableSolutionUpload: true, autoUploadOnAccept: true });
+  }
   await setLocalValue('lastError', null);
   return nextAuth;
 }
