@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { cleanSearchQuery, runCoachAgent, searchCurriculumAndProblems } from './coachAgent.js';
 import { answerCoachQuestion, generateRecommendations } from './advisor.js';
 import type { LeetCodeProfileData } from '../types/index.js';
 
@@ -153,4 +154,50 @@ test('Readiness Index rewards balanced Medium/Hard profiles above Easy-heavy pro
 
   assert.ok((balanced.readinessScore ?? 0) > (easyHeavy.readinessScore ?? 0));
   assert.ok(!(balanced.practiceSuggestions ?? []).some((s) => s.titleSlug === 'coin-change'));
+});
+
+test('AI Search Agent resolves curriculum days, DSA concepts, and open web queries cleanly', async () => {
+  assert.equal(cleanSearchQuery('What is the CAP theorem?'), 'CAP theorem');
+
+  const dayMatch = searchCurriculumAndProblems('Explain Day 38 Monotonic Stack');
+  assert.equal(dayMatch.days[0]?.day, 38);
+  assert.equal(dayMatch.problems[0]?.titleSlug, 'daily-temperatures');
+
+  const baseline = await generateRecommendations({
+    leetcode: null,
+    github: { connected: false },
+  });
+
+  const webResp = await runCoachAgent({
+    question: 'What is CAP theorem?',
+    baseline,
+    snapshot: { leetcode: null, github: { connected: false } },
+    searchWebFn: async () => [
+      {
+        title: 'CAP theorem',
+        url: 'https://en.wikipedia.org/wiki/CAP_theorem',
+        snippet: 'States that any distributed data store can provide at most two of Consistency, Availability, and Partition tolerance.',
+        kind: 'web',
+      },
+    ],
+    fetchProblemFn: async () => null,
+  });
+
+  assert.ok(webResp.reply.includes('CAP theorem'));
+  assert.ok(webResp.toolsUsed?.includes('Web Search'));
+  assert.equal(webResp.sources?.[0]?.url, 'https://en.wikipedia.org/wiki/CAP_theorem');
+  assert.ok((webResp.followUpPrompts?.length ?? 0) >= 1);
+
+  const kadaneResp = await runCoachAgent({
+    question: "Explain Kadane's algorithm",
+    baseline,
+    snapshot: { leetcode: null, github: { connected: false } },
+    searchWebFn: async () => [],
+    fetchProblemFn: async () => null,
+  });
+  assert.ok(kadaneResp.reply.includes("Kadane's Algorithm"));
+  assert.ok(kadaneResp.reply.includes('O(n) time'));
+  assert.equal(kadaneResp.reply.includes('Smart Revision'), false);
+  assert.equal(kadaneResp.reply.includes('Mock Interviews'), false);
+  assert.ok(typeof answerCoachQuestion === 'function');
 });

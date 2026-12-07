@@ -1,12 +1,9 @@
 import {
   ArrowRight,
-  Bot,
   CalendarDays,
   Compass,
   ExternalLink,
-  Loader2,
   RefreshCw,
-  Send,
   Sparkles,
   Target,
   TrendingUp,
@@ -21,26 +18,9 @@ import {
   ResponsiveContainer,
   Tooltip,
 } from 'recharts';
-import { askAICoach } from '../services/sync';
 import type { RecommendationItem, RecommendationsResponse } from '../types';
+import { AgentChatbot } from './AgentChatbot';
 import { Card, CardHeader, EmptyState, StatusBadge } from './ui/Card';
-
-interface ChatMessage {
-  id: string;
-  role: 'user' | 'coach';
-  text: string;
-  source?: string;
-}
-
-const QUICK_PROMPTS = [
-  'What should I study today?',
-  'Why am I weak in Sliding Window?',
-  'Give me three problems based on my current level',
-  'Explain this problem without giving the solution',
-  'Test my knowledge of Binary Search',
-  'Prepare me for an interview',
-  'What should I revise today?',
-];
 
 export function AICoachTab({
   recommendations,
@@ -58,10 +38,6 @@ export function AICoachTab({
   onConnectGitHub: () => void;
 }) {
   const [filter, setFilter] = useState<'all' | 'high' | 'topic_gap' | 'difficulty_progression' | 'sync_hygiene'>('all');
-  const [question, setQuestion] = useState('');
-  const [asking, setAsking] = useState(false);
-  const [chatError, setChatError] = useState<string | null>(null);
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
 
   const filteredRecs = (recommendations?.recommendations ?? []).filter((rec) => {
     if (filter === 'all') return true;
@@ -92,40 +68,11 @@ export function AICoachTab({
     window.open(url, '_blank', 'noopener,noreferrer');
   }
 
-  async function submitCoachQuestion(promptText: string) {
-    const clean = promptText.trim();
-    if (!clean || asking) return;
-    setChatError(null);
-    setAsking(true);
-
-    const userMsg: ChatMessage = {
-      id: `u-${Date.now()}`,
-      role: 'user',
-      text: clean,
-    };
-    setMessages((prev) => [...prev, userMsg]);
-    setQuestion('');
-
-    try {
-      const resp = await askAICoach(clean);
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: `c-${Date.now()}`,
-          role: 'coach',
-          text: resp.reply,
-          source: resp.source === 'gemini' ? 'Gemini AI' : 'Analytical Coach',
-        },
-      ]);
-    } catch (err) {
-      setChatError(err instanceof Error ? err.message : 'Unable to reach AI Coach endpoint.');
-    } finally {
-      setAsking(false);
-    }
-  }
-
   return (
     <div className="space-y-6">
+      {/* Primary AI Search & Coaching Agent Chatbot at top for instant access */}
+      <AgentChatbot variant="inline" />
+
       {/* Top Hero: Summary & Readiness Breakdown */}
       <Card className="border-indigo-500/25 bg-gradient-to-br from-surface via-surface to-indigo-950/25">
         <CardHeader
@@ -539,88 +486,6 @@ export function AICoachTab({
           ) : null}
         </div>
       ) : null}
-
-      {/* Interactive Ask AI Coach Q&A */}
-      <Card>
-        <CardHeader
-          title="Ask CodeSync AI Coach"
-          subtitle="Ask questions grounded in your connected LeetCode & GitHub data"
-          icon={<Bot className="h-4 w-4" />}
-        />
-        <div className="space-y-4 p-5">
-          <div className="flex flex-wrap gap-2">
-            {QUICK_PROMPTS.map((p) => (
-              <button
-                key={p}
-                type="button"
-                onClick={() => submitCoachQuestion(p)}
-                disabled={asking}
-                className="rounded-full border border-borderSubtle bg-canvas px-3 py-1.5 text-xs text-slate-300 hover:border-accent/60 hover:text-white disabled:opacity-50"
-              >
-                {p}
-              </button>
-            ))}
-          </div>
-
-          {messages.length > 0 ? (
-            <div className="max-h-72 space-y-3 overflow-y-auto rounded-xl border border-borderSubtle bg-canvas p-4">
-              {messages.map((m) => (
-                <div
-                  key={m.id}
-                  className={`flex flex-col ${m.role === 'user' ? 'items-end' : 'items-start'}`}
-                >
-                  <div
-                    className={`max-w-2xl rounded-2xl px-4 py-2.5 text-xs leading-relaxed ${
-                      m.role === 'user'
-                        ? 'bg-accent text-white'
-                        : 'border border-borderSubtle bg-surface text-slate-200'
-                    }`}
-                  >
-                    {m.text}
-                  </div>
-                  {m.source ? (
-                    <span className="mt-1 text-[10px] text-slate-500">{m.source}</span>
-                  ) : null}
-                </div>
-              ))}
-            </div>
-          ) : null}
-
-          {chatError ? (
-            <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">
-              {chatError}
-            </div>
-          ) : null}
-
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              submitCoachQuestion(question);
-            }}
-            className="flex gap-2"
-          >
-            <input
-              type="text"
-              value={question}
-              onChange={(e) => setQuestion(e.target.value)}
-              placeholder="Ask about weak topics, difficulty balance, readiness score, or GitHub sync..."
-              className="flex-1 rounded-xl border border-borderSubtle bg-canvas px-3.5 py-2.5 text-xs text-white outline-none focus:border-accent"
-            />
-            <button
-              type="submit"
-              disabled={asking || !question.trim()}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-accent px-4 py-2.5 text-xs font-semibold text-white hover:bg-accent-hover disabled:opacity-50"
-            >
-              {asking ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <Send className="h-3.5 w-3.5" />
-              )}
-              Ask
-            </button>
-          </form>
-        </div>
-      </Card>
     </div>
   );
 }

@@ -38,6 +38,7 @@ import {
 import { Card, CardHeader, EmptyState, StatusBadge } from '../components/ui/Card';
 import { TabErrorBoundary, TabSkeleton } from '../components/ui/ErrorBoundary';
 import { AICoachTab } from '../components/AICoachTab';
+import { AgentChatbot } from '../components/AgentChatbot';
 import { CodeReviewerTab } from '../components/CodeReviewerTab';
 import { DSAMentorTab } from '../components/DSAMentorTab';
 import { GitHubIntelligenceTab } from '../components/GitHubIntelligenceTab';
@@ -94,6 +95,7 @@ export function DashboardApp() {
   const [bannerSuccess, setBannerSuccess] = useState<string | null>(null);
   const [showUploadModal, setShowUploadModal] = useState(false);
   const [showGuideModal, setShowGuideModal] = useState(false);
+  const [agentDrawerOpen, setAgentDrawerOpen] = useState(false);
   const [selectedTopic, setSelectedTopic] = useState<LeetCodeTopicStat | null>(null);
   const [topicProblems, setTopicProblems] = useState<TopicSolvedProblemItem[]>([]);
   const [topicProblemsLoading, setTopicProblemsLoading] = useState(false);
@@ -413,15 +415,15 @@ export function DashboardApp() {
             ) : null}
             <button
               type="button"
-              onClick={() => setTab('ai')}
-              className={`hidden items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-medium transition sm:inline-flex ${
-                tab === 'ai'
-                  ? 'border-indigo-500/50 bg-indigo-500/20 text-indigo-200'
-                  : 'border-borderSubtle bg-surfaceElevated text-slate-200 hover:border-slate-600'
+              onClick={() => setAgentDrawerOpen((prev) => !prev)}
+              className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-medium transition ${
+                agentDrawerOpen
+                  ? 'border-cyan-500/60 bg-cyan-500/20 text-cyan-200'
+                  : 'border-indigo-500/40 bg-indigo-500/15 text-indigo-200 hover:border-cyan-500/50'
               }`}
             >
-              <Sparkles className="h-3.5 w-3.5 text-indigo-400" />
-              Ask AI Coach
+              <Sparkles className="h-3.5 w-3.5 text-cyan-300" />
+              AI Search Agent
             </button>
             <button
               type="button"
@@ -1321,6 +1323,24 @@ export function DashboardApp() {
           />
         </Suspense>
       ) : null}
+
+      {/* Floating AI Search Agent Button & Slide-Over Drawer */}
+      {!agentDrawerOpen ? (
+        <button
+          type="button"
+          onClick={() => setAgentDrawerOpen(true)}
+          className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 rounded-full border border-cyan-400/50 bg-gradient-to-r from-indigo-600 to-cyan-600 px-4 py-2.5 text-xs font-semibold text-white shadow-xl shadow-indigo-950/60 transition hover:scale-105"
+        >
+          <Sparkles className="h-4 w-4" />
+          Ask AI Agent
+        </button>
+      ) : (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/50 backdrop-blur-[2px]">
+          <div className="h-full w-full max-w-lg border-l border-borderSubtle bg-surface shadow-2xl">
+            <AgentChatbot variant="drawer" onClose={() => setAgentDrawerOpen(false)} />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

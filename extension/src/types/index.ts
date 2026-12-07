@@ -201,10 +201,25 @@ export interface RecommendationsResponse {
   recommendations: RecommendationItem[];
 }
 
+export interface CoachSourceLink {
+  title: string;
+  url: string;
+  kind: 'leetcode' | 'roadmap' | 'web' | 'stackoverflow' | 'github';
+  snippet?: string;
+}
+
+export interface CoachChatHistoryTurn {
+  role: 'user' | 'assistant';
+  text: string;
+}
+
 export interface CoachChatResponse {
   source: 'gemini' | 'analytical_engine';
   reply: string;
   suggestedTopics?: string[];
+  toolsUsed?: string[];
+  sources?: CoachSourceLink[];
+  followUpPrompts?: string[];
   answeredAt: string;
 }
 

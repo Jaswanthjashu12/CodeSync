@@ -26,7 +26,10 @@ recommendationsRouter.post('/', async (req, res) => {
 
 recommendationsRouter.post('/chat', async (req, res) => {
   try {
-    const body = req.body as AdvisorInput & { question?: string };
+    const body = req.body as AdvisorInput & {
+      question?: string;
+      history?: Array<{ role: 'user' | 'assistant'; text: string }>;
+    };
 
     const question = (body.question ?? '').trim();
     if (!question) {
@@ -36,6 +39,7 @@ recommendationsRouter.post('/chat', async (req, res) => {
 
     const result = await answerCoachQuestion({
       question,
+      history: Array.isArray(body.history) ? body.history.slice(-8) : [],
       input: {
         leetcode: body.leetcode ?? null,
         github: body.github ?? { connected: false },

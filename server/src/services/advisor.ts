@@ -1,5 +1,7 @@
-import { callGeminiJson, callGeminiText, hashPromptKey } from './geminiClient.js';
+import { runCoachAgent } from './coachAgent.js';
+import { callGeminiJson, hashPromptKey } from './geminiClient.js';
 import type {
+  CoachChatHistoryTurn,
   CoachChatResponse,
   Difficulty,
   DSAIntelligenceReport,
@@ -672,154 +674,36 @@ Provide 4 to 5 items.`;
 export async function answerCoachQuestion(params: {
   question: string;
   input: AdvisorInput;
+  history?: CoachChatHistoryTurn[];
 }): Promise<CoachChatResponse> {
-  const q = params.question.trim();
   const baseline = computeAnalyticalRecommendations(params.input);
-  const lc = params.input.leetcode;
-
-  if (lc) {
-    const topTopics = lc.topics.slice(0, 8).map((t) => `${t.tagName}:${t.problemsSolved}`);
-    const weak = (baseline.weakTopics ?? []).slice(0, 4).map((t) => `${t.tagName}:${t.problemsSolved}`);
-    const dueCount = (params.input.revisionItems ?? []).filter(
-      (r) => new Date(r.nextDueAt).getTime() <= Date.now()
-    ).length;
-    const recentFails = (params.input.attempts ?? [])
-      .filter((a) => a.failedAttempts > 0)
-      .slice(0, 4)
-      .map((a) => `${a.title}(fails:${a.failedAttempts},hint:${a.maxHintLevelUsed})`);
-
-    const prompt = `You are CodeSync AI Coach. Reply concisely (3-5 crisp sentences/bullets) using ONLY these facts:
-User=${lc.username}, Solved=${lc.totalSolved}(${lc.easySolved}E/${lc.mediumSolved}M/${lc.hardSolved}H), Streak=${lc.streak ?? 'n/a'}, Readiness=${baseline.readinessScore}/100
-Strong=${topTopics.join(',') || 'n/a'} | Weak=${weak.join(',') || 'n/a'}
-DueRevisions=${dueCount}, CompletedLessons=${params.input.completedLessonsCount ?? 0}${
-      params.input.activeProblemTitle ? `, ActiveProblem=${params.input.activeProblemTitle}` : ''
-    }${recentFails.length > 0 ? `, RecentStruggles=${recentFails.join(';')}` : ''}
-Question: ${q}`;
-
-    const text = await callGeminiText({
-      prompt,
-      temperature: 0.35,
-      maxOutputTokens: 450,
-      cacheKey: hashPromptKey('coach-qa', `${lc.username}:${lc.totalSolved}:${dueCount}:${q.toLowerCase()}`),
-      ttlMs: 5 * 60 * 1000,
-    });
-
-    if (text) {
-      return {
-        source: 'gemini',
-        reply: text,
-        suggestedTopics: (baseline.weakTopics ?? []).slice(0, 3).map((t) => t.tagName),
-        answeredAt: new Date().toISOString(),
-      };
-    }
-  }
-
-  if (!lc) {
-    return {
-      source: 'analytical_engine',
-      reply:
-        'Link your public LeetCode username first so I can analyze your solved counts, topic coverage, and streak. Once connected, ask me about your weak topics, difficulty pacing, or weekly study plan!',
-      answeredAt: new Date().toISOString(),
-    };
-  }
-
-  const lower = q.toLowerCase();
-  const weakList = (baseline.weakTopics ?? []).slice(0, 4);
-  const strongList = (baseline.strongTopics ?? []).slice(0, 3);
-  const synced = params.input.github.syncedSolutionsCount ?? 0;
-  const dueRevisions = (params.input.revisionItems ?? []).filter(
-    (r) => new Date(r.nextDueAt).getTime() <= Date.now()
-  );
-  const attempts = params.input.attempts ?? [];
-  const dsa = params.input.dsaReport;
-
-  let reply = '';
-  if (lower.includes('revise') || lower.includes('revision')) {
-    reply =
-      dueRevisions.length > 0
-        ? `You have ${dueRevisions.length} revision item(s) due today: ${dueRevisions
-            .slice(0, 4)
-            .map((r) => `${r.title} (${r.reasonLabel})`)
-            .join(', ')}. Open the Smart Revision tab and try solving each without hints to advance its spaced-repetition interval.`
-        : 'You have 0 overdue revision items right now! Keep solving new Medium problems or review a 14-day/30-day mastered problem in Smart Revision.';
-  } else if (lower.includes('study today') || lower.includes('today')) {
-    const topPick = (baseline.practiceSuggestions ?? [])[0];
-    reply = `Today's priority plan: (1) Clear ${dueRevisions.length} due revision(s) in Smart Revision; (2) Focus on ${
-      weakList[0]?.tagName || 'Medium DSA patterns'
-    }${topPick ? ` — try "${topPick.title}" (${topPick.difficulty})` : ''}; (3) ${
-      params.input.completedLessonsCount
-        ? `Continue your Learning Roadmap (${params.input.completedLessonsCount} lesson(s) completed so far).`
-        : 'Start Lesson 1 or your weakest topic module in Learning Roadmap.'
-    }`;
-  } else if (lower.includes('why am i weak') || lower.includes('weak in')) {
-    const matchedWeak = weakList.find((w) => lower.includes(w.tagName.toLowerCase())) ?? weakList[0];
-    const topicAttempts = matchedWeak
-      ? attempts.filter((a) =>
-          a.topicTags.some((t) => t.toLowerCase() === matchedWeak.tagName.toLowerCase())
-        )
-      : [];
-    const failed = topicAttempts.reduce((s, a) => s + a.failedAttempts, 0);
-    const maxHint = topicAttempts.reduce((m, a) => Math.max(m, a.maxHintLevelUsed), 0);
-    reply = matchedWeak
-      ? `In ${matchedWeak.tagName}, you currently have ${matchedWeak.problemsSolved} solved problem(s)${
-          topicAttempts.length > 0
-            ? `, ${failed} failed attempt(s), and max Hint Level ${maxHint}/6 used`
-            : ''
-        }. Focus on its prerequisites first (e.g., Arrays/Two Pointers/Hash Table) and solve 2 Easy + 2 Medium problems stopping at Hint 2.`
-      : 'Check AI DSA Mentor -> Weakness Report for detailed per-topic accuracy and hint dependency metrics.';
-  } else if (lower.includes('three problems') || lower.includes('3 problems') || lower.includes('level')) {
-    const picks = (baseline.practiceSuggestions ?? []).slice(0, 3);
-    reply =
-      picks.length > 0
-        ? `Three problems matched to your level (${lc.totalSolved} solved, ${lc.easySolved}E/${lc.mediumSolved}M/${lc.hardSolved}H): ${picks
-            .map((p, idx) => `${idx + 1}. ${p.title} (${p.difficulty}, ${p.topic}) — ${p.reason}`)
-            .join(' | ')}`
-        : 'Link your LeetCode profile and refresh analytics to receive tailored problem picks.';
-  } else if (lower.includes('without giving') || lower.includes('without solution') || lower.includes('explain this')) {
-    const probName = params.input.activeProblemTitle || 'your current problem';
-    reply = `Conceptual approach for ${probName} (no spoiler): (1) Identify the brute-force check first and notice what work repeats every iteration; (2) Check the constraints to see if O(n) or O(n log n) is needed; (3) Pick the matching data structure (HashMap for lookup, Two Pointers/Sliding Window for contiguous/sorted ranges, or Queue/Stack for order). Open the Hints (1-6) tab on LeetCode to step through Hints 1–3 safely.`;
-  } else if (lower.includes('test my knowledge') || lower.includes('quiz')) {
-    const topicMatch = lower.includes('binary search')
-      ? 'Binary Search'
-      : weakList[0]?.tagName || 'DSA';
-    reply =
-      topicMatch === 'Binary Search'
-        ? 'Quick Binary Search Check: (1) Why write `mid = lo + (hi - lo) / 2`? (2) When finding the FIRST index >= target in a sorted array with duplicates, if `nums[mid] >= target`, do you set `hi = mid - 1` (while recording `ans = mid`) or `lo = mid + 1`? Reply or check the Binary Search lesson quiz in Learning Roadmap!'
-        : `Quick ${topicMatch} Check: What is the core invariant you maintain at every step, what is the base/empty edge case, and why does your approach beat brute force? Open Learning Roadmap -> ${topicMatch} for an interactive quiz!`;
-  } else if (lower.includes('readiness') || lower.includes('score')) {
-    const breakdownText = (baseline.readinessBreakdown ?? [])
-      .map((p) => `${p.label}: ${p.score}/${p.maxScore} (${p.detail})`)
-      .join(' • ');
-    reply = `Your Readiness Index is ${baseline.readinessScore}/100${
-      dsa ? ` (DSA Mastery ${dsa.overallMasteryScore}/100, Independence ${dsa.independenceScore}%)` : ''
-    }. Breakdown: ${breakdownText}. Highest leverage next step: tackle ${
-      weakList[0]?.tagName || 'Medium problems'
-    } and clear ${dueRevisions.length} due revision(s).`;
-  } else if (lower.includes('github') || lower.includes('sync') || lower.includes('portfolio')) {
-    reply = params.input.github.connected
-      ? `GitHub is connected (@${params.input.github.login ?? 'user'}) with ${
-          params.input.github.repoCount ?? 0
-        } repo(s) and ${synced} synced LeetCode solution(s) out of ${
-          lc.totalSolved
-        } solved. Open GitHub Intelligence to inspect repository documentation quality and sync remaining solutions.`
-      : 'GitHub is not connected yet. Connect via OAuth in the Dashboard or Settings so every accepted solution is committed cleanly into DSA topic folders.';
-  } else if (lower.includes('interview') || lower.includes('plan') || lower.includes('week') || lower.includes('next')) {
-    const firstPicks = (baseline.practiceSuggestions ?? []).slice(0, 3).map((p) => `${p.title} (${p.difficulty})`);
-    reply = `Interview prep snapshot (${lc.totalSolved} solved: ${lc.easySolved}E/${lc.mediumSolved}M/${lc.hardSolved}H): Focus on weakest core topics ${weakList
-      .map((t) => `${t.tagName} (${t.problemsSolved})`)
-      .join(', ')}. Recommended next: ${firstPicks.join(', ') || '2–3 Medium problems'}, then run a timed session in Mock Interviews.`;
-  } else {
-    reply = `You have solved ${lc.totalSolved} problems (${lc.easySolved} Easy, ${lc.mediumSolved} Medium, ${lc.hardSolved} Hard) with ${dueRevisions.length} revision(s) due today. Strongest topics: ${
-      strongList.map((t) => `${t.tagName} (${t.problemsSolved})`).join(', ') || 'N/A'
-    }. Lowest coverage: ${
-      weakList.map((t) => `${t.tagName} (${t.problemsSolved})`).join(', ') || 'N/A'
-    }.`;
-  }
-
-  return {
-    source: 'analytical_engine',
-    reply,
-    suggestedTopics: weakList.slice(0, 3).map((t) => t.tagName),
-    answeredAt: new Date().toISOString(),
-  };
+  return runCoachAgent({
+    question: params.question,
+    history: params.history,
+    baseline,
+    snapshot: {
+      leetcode: params.input.leetcode
+        ? {
+            username: params.input.leetcode.username,
+            totalSolved: params.input.leetcode.totalSolved,
+            easySolved: params.input.leetcode.easySolved,
+            mediumSolved: params.input.leetcode.mediumSolved,
+            hardSolved: params.input.leetcode.hardSolved,
+            streak: params.input.leetcode.streak,
+            topics: params.input.leetcode.topics,
+          }
+        : null,
+      github: {
+        connected: params.input.github.connected,
+        login: params.input.github.login,
+        repoCount: params.input.github.repoCount,
+        syncedSolutionsCount: params.input.github.syncedSolutionsCount,
+        syncedSlugs: params.input.github.syncedSlugs,
+      },
+      attempts: params.input.attempts,
+      completedLessonsCount: params.input.completedLessonsCount,
+      activeProblemTitle: params.input.activeProblemTitle,
+      dsaReport: params.input.dsaReport,
+    },
+  });
 }

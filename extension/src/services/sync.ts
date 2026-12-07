@@ -78,7 +78,10 @@ export async function refreshRecommendations(
   return response;
 }
 
-export async function askAICoach(question: string): Promise<CoachChatResponse> {
+export async function askAICoach(
+  question: string,
+  history: Array<{ role: 'user' | 'assistant'; text: string }> = []
+): Promise<CoachChatResponse> {
   const [auth, cachedProfile, repos, commits, synced, attempts, revisionPlan, roadmapProgress, dsaReport, activeProblem] =
     await Promise.all([
       getAuthState(),
@@ -97,6 +100,7 @@ export async function askAICoach(question: string): Promise<CoachChatResponse> {
     method: 'POST',
     body: {
       question,
+      history: history.slice(-6),
       leetcode: cachedProfile,
       github: {
         connected: auth.connected,
