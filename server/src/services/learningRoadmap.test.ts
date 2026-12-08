@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { ProblemAttemptTelemetry } from '../types/index.js';
+import { CURATED_ADAPTED_TRACKS } from './adaptedTracks.js';
 import { buildAdaptiveRoadmap } from './learningRoadmap.js';
 
 test('buildAdaptiveRoadmap follows fixed 9-phase 120-day curriculum and reinforces struggling topics', () => {
@@ -41,15 +42,25 @@ test('buildAdaptiveRoadmap follows fixed 9-phase 120-day curriculum and reinforc
     assert.ok(roadmap.masterPrompt?.includes('5 conceptual questions, 3 output-prediction questions, 2 coding challenges and 1 interview-style problem'));
     assert.ok(roadmap.masterPrompt?.includes('If I am on mobile or cannot code, teach theory and give a mental dry-run exercise'));
     assert.equal(roadmap.dailyMap[0].day, 1);
-    assert.equal(roadmap.dailyMap[0].subTopic, 'Java Introduction, JDK/JRE/JVM & Compilation');
+    assert.ok(roadmap.dailyMap[0].subTopic.includes('Java'));
     assert.equal(roadmap.dailyMap[0].problems[0]?.difficulty, 'Easy');
     assert.equal(roadmap.dailyMap[roadmap.dailyMap.length - 1].day, duration);
-    assert.equal(roadmap.dailyMap[roadmap.dailyMap.length - 1].subTopic, 'Final Placement Simulation');
+    assert.ok(
+      roadmap.dailyMap[roadmap.dailyMap.length - 1].subTopic.includes('Final Placement Simulation')
+    );
     assert.ok(roadmap.dailyMap[0].whatToStudy.length >= 2);
     assert.ok(roadmap.dailyMap[0].dailyPlan.length >= 3);
     assert.ok(roadmap.dailyMap[0].resources.length >= 3);
     assert.ok((roadmap.dailyMap[0].studyPrompt?.length ?? 0) > 1500);
-    assert.ok(roadmap.dailyMap[0].studyPrompt?.includes('120-Day Java DSA Master Prompts | Antigravity Edition'));
+    assert.ok(
+      roadmap.dailyMap[0].studyPrompt?.includes(
+        `${duration}-Day Java DSA Master Prompts | Antigravity Edition`
+      )
+    );
+    const uniqueTrackPrimaries = new Set(
+      roadmap.dailyMap.map((d) => d.problems[0]?.titleSlug).filter(Boolean)
+    );
+    assert.equal(uniqueTrackPrimaries.size, duration);
     assert.ok(roadmap.dailyMap[0].studyPrompt?.includes('ROLE AND MISSION'));
     assert.ok(roadmap.dailyMap[0].studyPrompt?.includes("TODAY'S TOPIC SCOPE"));
     assert.ok(roadmap.dailyMap[0].studyPrompt?.includes('1. PREREQUISITE ASSESSMENT'));
@@ -151,4 +162,30 @@ test('all 120 Antigravity Edition days exist in order with populated prompt fiel
   });
 
   assert.equal(primarySlugs.size, 120, 'Every day 1..120 must have a unique primary problem');
+});
+
+test('30, 60, and 90-day adapted tracks partition Days 1..120 contiguously with zero skipped concepts', () => {
+  for (const duration of [30, 60, 90] as const) {
+    const specs = CURATED_ADAPTED_TRACKS[duration];
+    assert.equal(specs.length, duration);
+    let expectedStart = 1;
+    const leadDays = new Set<number>();
+    for (const s of specs) {
+      assert.equal(s.startDay, expectedStart, `${duration}d track contiguous start check`);
+      assert.ok(s.endDay >= s.startDay, `${duration}d track valid endDay`);
+      assert.ok(s.leadDay >= s.startDay && s.leadDay <= s.endDay, `${duration}d leadDay inside span`);
+      assert.equal(leadDays.has(s.leadDay), false, `${duration}d duplicate leadDay ${s.leadDay}`);
+      leadDays.add(s.leadDay);
+      expectedStart = s.endDay + 1;
+    }
+    assert.equal(expectedStart, 121, `${duration}d track covers all 1..120 days`);
+
+    const adapted = buildAdaptiveRoadmap({ durationDays: duration, leetcode: null, attempts: [] });
+    assert.equal(adapted.dailyMap.length, duration);
+    for (let i = 0; i < duration; i++) {
+      assert.equal(adapted.dailyMap[i].day, i + 1);
+      assert.ok(adapted.dailyMap[i].problems.length >= 3);
+      assert.ok(adapted.dailyMap[i].studyPrompt?.includes('12. END-OF-DAY REPORT AND COMPLETION GATE'));
+    }
+  }
 });

@@ -206,6 +206,7 @@ export function LearningRoadmapTab({
         !roadmap.masterPrompt?.includes('ANTIGRAVITY EDITION') ||
         !roadmap.dailyMap[0]?.detailedExplanation ||
         !roadmap.dailyMap[0]?.studyPrompt?.includes('12. END-OF-DAY REPORT AND COMPLETION GATE') ||
+        !roadmap.dailyMap[0]?.studyPrompt?.includes(`${roadmap.durationDays}-Day Java DSA Master Prompts`) ||
         !Array.isArray(roadmap.dailyMap[0]?.problems) ||
         roadmap.dailyMap[0].problems.length < 2 ||
         !Array.isArray(roadmap.dailyMap[0]?.moduleProblems) ||

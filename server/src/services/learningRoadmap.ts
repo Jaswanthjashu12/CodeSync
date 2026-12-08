@@ -18,10 +18,8 @@ import {
   END_GOAL_OUTCOMES,
   FIXED_120_DAYS,
   PHASE_RESOURCES,
-  type FixedCurriculumDay,
 } from './fixed120Curriculum.js';
-import { DAY_EXTRA_PROBLEMS } from './dayPracticeSets.js';
-import { PDF_ANTIGRAVITY_SCOPES } from './pdfAntigravityScopes.js';
+import { buildAdaptedPhaseDays, type ResolvedAdaptedDay } from './adaptedTracks.js';
 
 const roadmapCache = new TtlCache<AdaptiveRoadmapResponse>(10 * 60 * 1000, 60);
 
@@ -707,22 +705,28 @@ function buildPhaseModuleProblems(
   return ordered;
 }
 
-function pickEarlierRevisionProblem(dayNumber: number): string {
-  if (dayNumber <= 2) return 'Concatenation of Array (Basic Array Indexing Review)';
-  const lookbackIdx = Math.max(0, Math.min(FIXED_120_DAYS.length - 1, dayNumber - 6));
-  const earlier = FIXED_120_DAYS[lookbackIdx];
-  return `${earlier.problem.title} (${earlier.problem.difficulty}) — from Day ${earlier.day}: ${earlier.title}`;
+function pickEarlierRevisionProblem(dayNumber: number, priorTasks: RoadmapDayTask[]): string {
+  if (dayNumber <= 2 || priorTasks.length === 0) {
+    return 'Concatenation of Array / Fizz Buzz (Basic Java Arrays & Loops Review)';
+  }
+  const lookbackIdx = Math.max(0, priorTasks.length - 4);
+  const earlier = priorTasks[lookbackIdx];
+  const prob = earlier.problems[0];
+  return prob
+    ? `${prob.title} (${prob.difficulty}) — from Day ${earlier.day}: ${earlier.subTopic}`
+    : `Day ${earlier.day}: ${earlier.subTopic}`;
 }
 
 function buildDayStudyPrompt(params: {
   day: number;
   totalDays: number;
-  fixedDay: FixedCurriculumDay;
+  fixedDay: ResolvedAdaptedDay;
   lesson: PhaseLessonTemplate;
   phase: RoadmapDayPhase;
   targetProblemName: string;
   difficulty: string;
   dayProblems: RoadmapDayProblem[];
+  earlierRevisionProblem: string;
 }): string {
   const {
     day,
@@ -733,13 +737,13 @@ function buildDayStudyPrompt(params: {
     targetProblemName,
     difficulty,
     dayProblems,
+    earlierRevisionProblem,
   } = params;
   const priorPhases = getPriorPhasesSummary(lesson.phaseNumber);
   const topicBullets = fixedDay.subTopics.map((s) => `- ${s}`).join('\n');
   const mistakesBlock = lesson.commonMistakes.map((m) => `- ${m}`).join('\n');
   const followUpsBlock = lesson.interviewQuestions.map((q) => `- ${q}`).join('\n');
 
-  const earlierRevisionProblem = pickEarlierRevisionProblem(day);
   const practiceLadder = dayProblems
     .map((p, i) =>
       i === 0
@@ -765,14 +769,17 @@ function buildDayStudyPrompt(params: {
       ? `START NOW: Give a brief recap of Days ${Math.max(1, day - 6)}–${Math.max(1, day - 1)}, confirm pending revisions, and begin the prerequisite/diagnostic assessment for Day ${day}. Ask only the first question and wait for my response.`
       : `START NOW: Begin with the prerequisite assessment for Day ${day}. Ask only the first question and wait for my response.`;
 
-  const pdfTopicScope =
-    PDF_ANTIGRAVITY_SCOPES[fixedDay.day] ??
-    `${fixedDay.subTopics.join('; ')}; Practice: ${fixedDay.practiceNote}.`;
+  const trackSubtitle =
+    totalDays === 120
+      ? `120-Day Java DSA Master Prompts | Antigravity Edition`
+      : `${totalDays}-Day Java DSA Master Prompts | Antigravity Edition (${fixedDay.adaptedRangeLabel ?? 'Adapted from 120-Day Roadmap'})`;
+
+  const pdfTopicScope = fixedDay.mergedScope;
   const primaryProblemUrl = `https://leetcode.com/problems/${fixedDay.problem.titleSlug}/`;
 
   return [
     `DAY ${dayCode} — ${fixedDay.title.toUpperCase()}`,
-    `120-Day Java DSA Master Prompts | Antigravity Edition`,
+    trackSubtitle,
     `Program Position: Day ${day} of ${totalDays} | ${lesson.topic} | Phase Checkpoint: ${phase} | Target: ₹10–20 LPA Product Companies (2–3 hrs/day)`,
     `${sessionModeHeader}`,
     `*(Note: Structured learning plan alongside Java, OOP, DBMS, OS, CN, SQL & projects.)*`,
@@ -841,21 +848,21 @@ function buildDayStudyPrompt(params: {
 function buildModuleStudyPrompt(
   lesson: PhaseLessonTemplate,
   moduleProblems: RoadmapDayProblem[],
-  phaseDays: FixedCurriculumDay[]
+  phaseDays: ResolvedAdaptedDay[],
+  startDayNumber: number,
+  totalDays: RoadmapDuration
 ): string {
   const priorPhases = getPriorPhasesSummary(lesson.phaseNumber);
   const dayList = phaseDays
     .map(
-      (d) =>
-        `- Day ${String(d.day).padStart(3, '0')} (${d.title}): ${
-          PDF_ANTIGRAVITY_SCOPES[d.day] ?? d.subTopics.join('; ')
-        } -> Practice: [${d.problem.title} (${d.problem.difficulty})](https://leetcode.com/problems/${d.problem.titleSlug}/)`
+      (d, idx) =>
+        `- Day ${String(startDayNumber + idx).padStart(3, '0')} (${d.title}): ${d.mergedScope.replace(/\n+/g, ' ')} -> Practice: [${d.problem.title} (${d.problem.difficulty})](https://leetcode.com/problems/${d.problem.titleSlug}/)`
     )
     .join('\n');
 
   return [
     `# ANTIGRAVITY EDITION MODULE MENTOR PROMPT — ${lesson.topic.toUpperCase()}`,
-    `120-Day Java DSA Master Prompts | Antigravity Edition | Target: ₹10–20 LPA Product Companies`,
+    `${totalDays}-Day Java DSA Master Prompts | Antigravity Edition | Target: ₹10–20 LPA Product Companies`,
     ``,
     `ROLE AND MISSION`,
     `Act as my personal Java DSA professor, patient debugging mentor and product-company interview coach for **${lesson.topic}**.`,
@@ -872,7 +879,7 @@ function buildModuleStudyPrompt(
       .map((p) => `${p.title} (${p.difficulty})`)
       .join(', ')}.`,
     ``,
-    `START NOW: Begin at the first day of ${lesson.topic} (**Day ${phaseDays[0]?.day ?? 1}: ${phaseDays[0]?.title ?? lesson.topic}**) with its 1. Prerequisite Assessment — ask only the first question and wait for my response.`,
+    `START NOW: Begin at the first day of ${lesson.topic} (**Day ${startDayNumber}: ${phaseDays[0]?.title ?? lesson.topic}**) with its 1. Prerequisite Assessment — ask only the first question and wait for my response.`,
   ].join('\n');
 }
 
@@ -889,10 +896,7 @@ function buildMasterRoadmapPrompt(params: {
       const days = dailyMap.filter((d) => d.lessonId === lesson.id);
       const dayEntries = days
         .map((d) => {
-          const fixedMatch = FIXED_120_DAYS.find((fd) => fd.day === d.day);
-          const scopeLine =
-            (fixedMatch ? PDF_ANTIGRAVITY_SCOPES[fixedMatch.day] : undefined) ??
-            d.whatToStudy.join('; ');
+          const scopeLine = d.whatToStudy.join('; ');
           return [
             `### Day ${String(d.day).padStart(3, '0')}: ${d.subTopic}`,
             `  - Today's Topic Scope: ${scopeLine}`,
@@ -959,70 +963,26 @@ function buildMasterRoadmapPrompt(params: {
   ].join('\n');
 }
 
-function selectCompressedPhaseDays(
-  phaseDays: FixedCurriculumDay[],
-  targetCount: number
-): FixedCurriculumDay[] {
-  if (targetCount >= phaseDays.length) return phaseDays;
-  if (targetCount <= 1) {
-    const finalInterview = phaseDays.find((d) => d.title === 'Final Placement Simulation');
-    return [finalInterview ?? phaseDays[phaseDays.length - 1]];
-  }
-  const selectedIndices = new Set<number>([0, phaseDays.length - 1]);
-  for (let i = 1; i < targetCount - 1; i++) {
-    const mappedIdx = Math.round((i / (targetCount - 1)) * (phaseDays.length - 1));
-    selectedIndices.add(mappedIdx);
-  }
-  while (selectedIndices.size < targetCount) {
-    for (let idx = 0; idx < phaseDays.length && selectedIndices.size < targetCount; idx++) {
-      selectedIndices.add(idx);
-    }
-  }
-  return Array.from(selectedIndices)
-    .sort((a, b) => a - b)
-    .slice(0, targetCount)
-    .map((idx) => phaseDays[idx]);
-}
-
-function allocateCompressedSpans(totalDays: number): number[] {
-  if (totalDays === 120) {
-    return PHASE_LESSONS.map((l) => l.fixedSpan120);
-  }
-  const count = PHASE_LESSONS.length;
-  const raw = PHASE_LESSONS.map((l) => (l.fixedSpan120 / 120) * totalDays);
-  const spans = raw.map((v) => Math.max(1, Math.floor(v)));
-  let diff = totalDays - spans.reduce((a, b) => a + b, 0);
-  const remainders = raw
-    .map((v, idx) => ({ idx, rem: v - spans[idx] }))
-    .sort((a, b) => b.rem - a.rem);
-
-  let guard = 0;
-  while (diff > 0 && guard < 100) {
-    spans[remainders[guard % count].idx] += 1;
-    diff--;
-    guard++;
-  }
-  while (diff < 0 && guard < 200) {
-    const idx = remainders[count - 1 - (guard % count)].idx;
-    if (spans[idx] > 1) {
-      spans[idx] -= 1;
-      diff++;
-    }
-    guard++;
-  }
-  return spans;
-}
-
 function buildScheduleForPhase(params: {
   lesson: PhaseLessonTemplate;
-  chosenDays: FixedCurriculumDay[];
+  chosenDays: ResolvedAdaptedDay[];
   startDayNumber: number;
   totalDays: number;
   isStruggling: boolean;
   solvedKeys: Set<string>;
   moduleProblems: RoadmapDayProblem[];
+  priorTasks: RoadmapDayTask[];
 }): { tasks: RoadmapDayTask[]; assignedSlugs: string[] } {
-  const { lesson, chosenDays, startDayNumber, totalDays, isStruggling, solvedKeys, moduleProblems } = params;
+  const {
+    lesson,
+    chosenDays,
+    startDayNumber,
+    totalDays,
+    isStruggling,
+    solvedKeys,
+    moduleProblems,
+    priorTasks,
+  } = params;
   const tasks: RoadmapDayTask[] = [];
   const assignedSlugs: string[] = [];
   const topicResources = PHASE_RESOURCES[lesson.id] ?? [];
@@ -1036,10 +996,9 @@ function buildScheduleForPhase(params: {
       url: `https://leetcode.com/problems/${fixedDay.problem.titleSlug}/`,
       alreadySolved: isProblemSolved(fixedDay.problem.titleSlug, solvedKeys),
     };
-    const extras = DAY_EXTRA_PROBLEMS[fixedDay.day] ?? [];
     const seenDaySlugs = new Set<string>([assignedProblem.titleSlug]);
     const dayPracticeProblems: RoadmapDayProblem[] = [assignedProblem];
-    for (const extra of extras) {
+    for (const extra of fixedDay.mergedExtras) {
       if (seenDaySlugs.has(extra.titleSlug)) continue;
       seenDaySlugs.add(extra.titleSlug);
       dayPracticeProblems.push({
@@ -1112,6 +1071,7 @@ function buildScheduleForPhase(params: {
       targetProblemName: assignedProblem.title,
       difficulty: assignedProblem.difficulty,
       dayProblems: dayPracticeProblems,
+      earlierRevisionProblem: pickEarlierRevisionProblem(dayNumber, [...priorTasks, ...tasks]),
     });
 
     tasks.push({
@@ -1189,7 +1149,7 @@ export function buildAdaptiveRoadmap(params: {
   }
 
   const cacheKey = hashPromptKey(
-    `roadmap-v17:${params.durationDays}`,
+    `roadmap-v18:${params.durationDays}`,
     `${strugglingTopics.join(',')}:${Array.from(solvedKeys).sort().join(',')}:${Math.round(
       report.overallMasteryScore
     )}`
@@ -1200,17 +1160,13 @@ export function buildAdaptiveRoadmap(params: {
   }
 
   const totalDays = params.durationDays;
-  const spans = allocateCompressedSpans(totalDays);
 
   let currentDay = 1;
   const dailyMap: RoadmapDayTask[] = [];
   const uniquePracticeSlugs = new Set<string>();
 
-  const lessons: RoadmapLesson[] = PHASE_LESSONS.map((tpl, idx) => {
-    const allPhaseDays = FIXED_120_DAYS.filter((d) => d.phaseId === tpl.id);
-    const targetSpan = spans[idx];
-    const chosenDays =
-      totalDays === 120 ? allPhaseDays : selectCompressedPhaseDays(allPhaseDays, targetSpan);
+  const lessons: RoadmapLesson[] = PHASE_LESSONS.map((tpl) => {
+    const chosenDays = buildAdaptedPhaseDays(totalDays, tpl.id);
 
     const startDay = currentDay;
     const endDay = startDay + chosenDays.length - 1;
@@ -1238,6 +1194,7 @@ export function buildAdaptiveRoadmap(params: {
       isStruggling,
       solvedKeys,
       moduleProblems,
+      priorTasks: dailyMap,
     });
     dailyMap.push(...scheduled.tasks);
     for (const s of scheduled.assignedSlugs) {
@@ -1245,7 +1202,7 @@ export function buildAdaptiveRoadmap(params: {
     }
 
     const moduleResources = PHASE_RESOURCES[tpl.id] ?? [];
-    const studyPrompt = buildModuleStudyPrompt(tpl, moduleProblems, chosenDays);
+    const studyPrompt = buildModuleStudyPrompt(tpl, moduleProblems, chosenDays, startDay, totalDays);
 
     return {
       id: tpl.id,
