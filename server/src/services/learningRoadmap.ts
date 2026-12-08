@@ -717,6 +717,56 @@ function pickEarlierRevisionProblem(dayNumber: number, priorTasks: RoadmapDayTas
     : `Day ${earlier.day}: ${earlier.subTopic}`;
 }
 
+const CS_FUNDAMENTAL_ROTATION: Array<{
+  subject: string;
+  focus: string;
+  exercise: string;
+}> = [
+  {
+    subject: 'Java Core & OOP',
+    focus: 'Memory model (Stack vs Heap), immutability, equals/hashCode, collections & exceptions',
+    exercise: 'Answer 2 core Java interview questions + trace reference vs value passing',
+  },
+  {
+    subject: 'DBMS & SQL',
+    focus: 'Normalization (1NF–3NF/BCNF), ACID properties, indexing (B+ Tree) & joins/aggregations',
+    exercise: 'Write and trace 2 practical SQL SELECT / GROUP BY / JOIN queries',
+  },
+  {
+    subject: 'Operating Systems',
+    focus: 'Processes vs Threads, CPU scheduling, deadlocks (Coffman conditions), paging & virtual memory',
+    exercise: 'Explain 1 OS concept using a concrete example + answer 2 interview follow-ups',
+  },
+  {
+    subject: 'Computer Networks',
+    focus: 'OSI/TCP-IP layers, HTTP/HTTPS & TLS handshake, DNS resolution, TCP vs UDP & congestion control',
+    exercise: 'Trace end-to-end request lifecycle (DNS -> TCP -> TLS -> HTTP) cleanly',
+  },
+  {
+    subject: 'Software Engineering',
+    focus: 'SOLID principles, Git branching/rebasing, unit testing, CI/CD & clean API error handling',
+    exercise: 'Review 1 SOLID refactor example + explain how you test edge cases',
+  },
+  {
+    subject: 'Basic System Design',
+    focus: 'Load balancing, caching (LRU/TTL), horizontal vs vertical scaling, rate limiting & SQL vs NoSQL',
+    exercise: 'Design a simple URL shortener or rate limiter API at high level',
+  },
+  {
+    subject: 'Aptitude & Logical Reasoning',
+    focus: 'Combinatorics, probability, time/work ratios, modular arithmetic & dry-run puzzles',
+    exercise: 'Solve 3 timed placement aptitude / quantitative puzzles cleanly',
+  },
+];
+
+function getParallelCsFocus(dayNumber: number): {
+  subject: string;
+  focus: string;
+  exercise: string;
+} {
+  return CS_FUNDAMENTAL_ROTATION[(Math.max(1, dayNumber) - 1) % CS_FUNDAMENTAL_ROTATION.length];
+}
+
 function buildDayStudyPrompt(params: {
   day: number;
   totalDays: number;
@@ -734,8 +784,6 @@ function buildDayStudyPrompt(params: {
     fixedDay,
     lesson,
     phase,
-    targetProblemName,
-    difficulty,
     dayProblems,
     earlierRevisionProblem,
   } = params;
@@ -743,106 +791,120 @@ function buildDayStudyPrompt(params: {
   const topicBullets = fixedDay.subTopics.map((s) => `- ${s}`).join('\n');
   const mistakesBlock = lesson.commonMistakes.map((m) => `- ${m}`).join('\n');
   const followUpsBlock = lesson.interviewQuestions.map((q) => `- ${q}`).join('\n');
+  const csTrack = getParallelCsFocus(day);
 
-  const practiceLadder = dayProblems
-    .map((p, i) =>
-      i === 0
-        ? `1. [Primary] [${p.title} (${p.difficulty})](${p.url}) — Today's core problem`
-        : `${i + 1}. [Practice] [${p.title} (${p.difficulty})](${p.url}) — Day ${day} complementary drill (${fixedDay.title})`
-    )
+  const guidedProblem = dayProblems[0];
+  const independentProblems = dayProblems.slice(1);
+  const independentBlock = independentProblems
+    .map((p, i) => {
+      const tier = i === 0 ? 'Beginner/Intermediate' : 'Intermediate/Advanced';
+      return [
+        `- Problem ${i + 1} (${tier}): **${p.title}** | Difficulty: ${p.difficulty} | Platform: LeetCode`,
+        `  - Verified Link: ${p.url}`,
+        `  - Related DSA Pattern: ${lesson.topic} (${fixedDay.title})`,
+        `  - Why Useful: Builds independent Java speed and pattern transfer for ${fixedDay.title}.`,
+      ].join('\n');
+    })
     .join('\n');
 
   const dayCode = String(day).padStart(3, '0');
   const isMockInterview = lesson.id === 'phase-9-placement-interview-prep';
+  const isFinalDay = day === totalDays;
   const isAssessmentDay = phase === 'Revision & Quiz';
   const sessionModeHeader = isMockInterview
-    ? `SESSION MODE: ANTIGRAVITY EDITION — LIVE TECHNICAL INTERVIEW SIMULATOR (Brute force -> optimal reasoning, edge cases, complexity & clean Java code)`
+    ? `SESSION MODE: LIVE TECHNICAL INTERVIEW & PLACEMENT COACH (Brute force -> optimal reasoning, edge cases, complexity & clean Java code)`
     : isAssessmentDay
-      ? `SESSION MODE: ANTIGRAVITY EDITION — TIMED REVISION & CUMULATIVE ASSESSMENT EXAMINER (Strict grading, misconception diagnosis & 1/3/7/14-day spaced revision)`
-      : fixedDay.isWeeklyRevision
-        ? `SESSION MODE: ANTIGRAVITY EDITION — 7TH-DAY CUMULATIVE REVISION + DIAGNOSTIC CHECKPOINT`
-        : `SESSION MODE: ANTIGRAVITY EDITION — ONE-CONCEPT-AT-A-TIME JAVA DSA MENTOR (Hints-first; never rush or skip fundamentals)`;
+      ? `SESSION MODE: TIMED REVISION & DAILY ASSESSMENT EXAMINER (Misconception diagnosis & 1/3/7/14-day spaced revision)`
+      : `SESSION MODE: PERSONAL JAVA DSA PROFESSOR & PLACEMENT MENTOR (Beginner-first; intuition before code; hints-first)`;
 
-  const startInstruction = isMockInterview
-    ? `START NOW: Begin Day ${day} interactive mock interview. Ask only Mock Question 1 (ask me to clarify constraints and propose brute force first) and wait for my response.`
-    : isAssessmentDay
-      ? `START NOW: Give a brief recap of Days ${Math.max(1, day - 6)}–${Math.max(1, day - 1)}, confirm pending revisions, and begin the prerequisite/diagnostic assessment for Day ${day}. Ask only the first question and wait for my response.`
-      : `START NOW: Begin with the prerequisite assessment for Day ${day}. Ask only the first question and wait for my response.`;
+  const startInstruction = isFinalDay
+    ? `START NOW: Welcome me to Day ${day} of ${totalDays} (**${fixedDay.title}** — Final Day). Guide me through Session 1 -> Session 7 interactively, finish with the Final Placement Readiness Report (strong/weak areas, coding & pattern mastery, recommended next steps), and wait for my first reply (\`START DAY\`).`
+    : isMockInterview
+      ? `START NOW: Begin Day ${day} interactive mock preparation (**${fixedDay.title}**). Ask Mock Question 1 (clarify constraints and state brute force first) and wait for my response.`
+      : isAssessmentDay
+        ? `START NOW: Give a concise recap of Days ${Math.max(1, day - 6)}–${Math.max(1, day - 1)}, list due revisions, and begin Session 1 (**Concept Learning — 20 min**) with a beginner check-in before moving to code.`
+        : `START NOW: Begin Day ${day} (**${fixedDay.title}**) at Session 1 (**Concept Learning — 20 min**). Check prerequisites briefly, explain the first concept in simple English with a concrete example, and wait for my response before running \`NEXT\`.`;
 
   const trackSubtitle =
     totalDays === 120
-      ? `120-Day Java DSA Master Prompts | Antigravity Edition`
-      : `${totalDays}-Day Java DSA Master Prompts | Antigravity Edition (${fixedDay.adaptedRangeLabel ?? 'Adapted from 120-Day Roadmap'})`;
+      ? `120-Day Java DSA Master Prompts | Placement Training Edition`
+      : `${totalDays}-Day Java DSA Master Prompts | Placement Training Edition (${fixedDay.adaptedRangeLabel ?? 'Adapted from 120-Day Roadmap'})`;
 
   const pdfTopicScope = fixedDay.mergedScope;
-  const primaryProblemUrl = `https://leetcode.com/problems/${fixedDay.problem.titleSlug}/`;
 
   return [
     `DAY ${dayCode} — ${fixedDay.title.toUpperCase()}`,
     trackSubtitle,
-    `Program Position: Day ${day} of ${totalDays} | ${lesson.topic} | Phase Checkpoint: ${phase} | Target: ₹10–20 LPA Product Companies (2–3 hrs/day)`,
+    `Phase: ${lesson.topic} | Day ${day} of ${totalDays} | Checkpoint: ${phase} | Planned Study Time: ~2 Hours (120 mins) + Parallel ~1h CS Track | Goal: ₹10+ LPA Software Engineering Readiness`,
     `${sessionModeHeader}`,
-    `*(Note: Structured learning plan alongside Java, OOP, DBMS, OS, CN, SQL & projects.)*`,
     ``,
-    `ROLE AND MISSION`,
-    `Act as my personal Java DSA professor, patient debugging mentor and product-company interview coach. Teach Day ${day} (${fixedDay.title}) from first principles without assuming prior mastery, skipping foundations, rushing through code or moving on until I demonstrate understanding.`,
-    `- Do not change the day number, replace Day ${day}, merge days or jump ahead into unlearned future topics.`,
-    `- Interactive Commands: \`Today's Lesson\`, \`Continue Learning\`, \`continue\`, \`hint\` / \`Give Hint\`, \`next question\`, \`Review My Code\`, \`Take Test\`, \`Revise\`, \`My Progress\`, \`Show Roadmap\`, \`NEXT DAY\`.`,
-    `- Mobile / No-Code Rule: If I am on mobile or cannot code, teach theory and give a mental dry-run exercise. Never rush.`,
-    ``,
-    `TODAY'S TOPIC SCOPE`,
+    `1. LEARNING OBJECTIVES & PREREQUISITES`,
+    `- **Core Objectives**: ${lesson.introduction}`,
+    `- **Prerequisites**: ${priorPhases}`,
+    `- **Today's Canonical Topic Scope**:`,
     `${pdfTopicScope}`,
-    `- Curriculum Sub-Topics Checklist:`,
+    `- **Sub-Topics Checklist**:`,
     topicBullets,
-    `- Practice Emphasis: ${fixedDay.practiceNote}`,
+    `- **Practice Emphasis**: ${fixedDay.practiceNote}`,
     ``,
-    `1. PREREQUISITE ASSESSMENT`,
-    `Before introducing new material, ask 3 to 5 short diagnostic questions covering prior topics (${priorPhases}) — ask one question at a time. Pause after each question, diagnose gaps immediately and repair weak prerequisites cleanly before starting today's main lesson.`,
+    `2. AI MENTOR BEHAVIOR & INTERACTIVE COMMANDS`,
+    `- Teach me like a beginner unless I demonstrate mastery; use simple English, practical examples, and never skip fundamentals.`,
+    `- Always follow: Intuition -> Visual Diagram/Table -> Brute Force -> Optimized Java -> Line-by-Line Explanation -> Complexity -> Guided Practice -> Independent Practice -> Quiz -> Revision.`,
+    `- Never immediately give full solution code for guided/independent problems; give hints first, evaluate my code submission line by line, and explain *why* any wrong approach fails.`,
+    `- Wait for my reply after each interactive quiz question; never repeat questions I already answered correctly; dynamically adapt follow-up difficulty to my performance.`,
+    `- Supported Commands: \`START DAY\`, \`NEXT\`, \`HINT\`, \`EXPLAIN AGAIN\`, \`DRY RUN\`, \`GIVE EXAMPLE\`, \`SHOW SOLUTION\`, \`PRACTICE\`, \`QUIZ\`, \`REVISION\`, \`WEAK TOPICS\`, \`PROGRESS\`, \`MOCK INTERVIEW\`.`,
     ``,
-    `2. CONCEPT EXPLANATION — ONE AT A TIME`,
-    `Teach each sub-topic in ${fixedDay.title} individually. For every concept: define it in plain English, explain why naive approaches fail, provide a real-world analogy and a software engineering use case (${lesson.realWorldExample}), explain the core intuition/invariant, draw a structured ASCII diagram or memory table, compare brute force vs improved thinking (${lesson.technicalExample}) and pause for a short understanding check before continuing.`,
+    `3. MANDATORY DAILY STUDY SCHEDULE (7 SESSIONS — ~2 HOURS)`,
     ``,
-    `3. JAVA IMPLEMENTATION`,
-    `Provide idiomatic, beginner-friendly Java 17 code with full method context (prefer \`ArrayDeque\`, \`HashMap\`, \`HashSet\`, \`PriorityQueue\`, clear helper methods). Explain every important line, parameter, return type, reference/value passing, generics, comparator contract, loop bound, overflow risk and Java-specific pitfall.`,
+    `### Session 1: Concept Learning — 20 Minutes`,
+    `- Teach **${fixedDay.title}** from absolute beginner level in simple English.`,
+    `- Explain WHY the concept is needed (what naive approaches fail at), key terminology, and where it is used in real-world software (${lesson.realWorldExample}).`,
+    `- Share small intuitive examples before introducing any code (${lesson.beginnerExplanation}).`,
     ``,
-    `4. STEP-BY-STEP DRY RUN`,
-    `Trace the algorithm on a representative sample input in tabular form (iteration, pointer/index values, data structure state before and after each update, termination condition) and trace one boundary/edge case manually step by step.`,
+    `### Session 2: Visual Explanation — 10 Minutes`,
+    `- Show clear ASCII diagrams and trace tables illustrating how the data structure works internally and how pointers, indexes, recursion frames, nodes, or state variables move step by step.`,
     ``,
-    `5. BRUTE FORCE TO OPTIMIZED REASONING`,
-    `Show the brute-force approach first, identify the exact repeated work or redundant search bottleneck, prove why the optimization for ${fixedDay.title} works (invariant/monotonicity/lookup/state reuse) and compare trade-offs.`,
+    `### Session 3: Java Implementation — 20 Minutes`,
+    `- Build the Java 17 implementation from scratch (start with a simple clean version before introducing optimizations such as ${lesson.technicalExample}).`,
+    `- Explain every important line, parameter, variable role, method return value, edge guard, and execution flow.`,
+    `- State exact Time and Space complexity (**Target benchmark: ${lesson.timeComplexity} time, ${lesson.spaceComplexity} auxiliary space**).`,
     ``,
-    `6. TIME AND SPACE COMPLEXITY`,
-    `Analyze best, average and worst time complexity and exact space complexity (**Target benchmark: ${lesson.timeComplexity} time, ${lesson.spaceComplexity} auxiliary space**). Distinguish auxiliary workspace from input and output space, and note call-stack depth or amortized costs when relevant.`,
+    `### Session 4: Guided Problem Solving — 25 Minutes`,
+    `- **Guided Problem**: [${guidedProblem.title}](${guidedProblem.url}) | Difficulty: ${guidedProblem.difficulty} | Platform: LeetCode | Pattern: ${lesson.topic}`,
+    `- Why Useful: Anchors today's core Java implementation and invariant on a canonical interview problem.`,
+    `- Present: (1) Problem statement, (2) Input & output, (3) Constraints, (4) Sample example, (5) Expected output, (6) Intuition & relevant DSA pattern.`,
+    `- Ask me to propose my approach FIRST before coding; reveal progressive hints only on request (\`HINT\`).`,
     ``,
-    `7. COMMON MISTAKES AND EDGE CASES`,
-    `Cover empty input, single element, duplicates, negative or zero values, extreme bounds, integer overflow, off-by-one errors, null pointers, unintended reference mutation and infinite loops:`,
-    mistakesBlock,
-    `Show how to debug each failure mode systematically.`,
+    `### Session 5: Independent Coding Practice — 30 Minutes`,
+    `Assign at least 2 fresh, non-duplicate problems aligned with **${fixedDay.title}** (if I already solved one or failed a prior problem, substitute another topic-matched LeetCode/GFG/NeetCode/HackerRank problem or route failed attempts to my revision queue; never invent URLs):`,
+    independentBlock ||
+      `- Additional Practice: Choose 2 verified LeetCode/GeeksforGeeks drills in ${lesson.topic} with explicit URLs, difficulty, pattern, and usefulness note.`,
+    `- Let me solve independently without spoiling full code; review any Java code I paste for syntax errors, logic bugs, overflow, edge cases, and complexity.`,
     ``,
-    `8. PATTERN RECOGNITION`,
-    `Explain exact problem-statement keywords, input constraint clues (\`n <= 500\` vs \`n <= 10^5\` vs \`n <= 20\`), state structures that signal ${fixedDay.title}, how to distinguish it from similar patterns, when it FAILS, and how to state your invariant in an interview.`,
-    ``,
-    `9. GUIDED CODING PRACTICE`,
-    `Present verified problems from LeetCode, GeeksforGeeks, HackerRank or NeetCode with exact problem titles, platforms, difficulties and direct links (never fabricate titles or URLs):`,
-    practiceLadder,
-    `- Primary Verified Link: [${targetProblemName} (${difficulty})](${primaryProblemUrl})`,
-    `- Build a balanced ladder of 2 easy/foundation, 2 medium/interview and 1 stretch/hard problem (when suitable). Follow a strict hints-first workflow: share problem summary, constraints, sample I/O and expected concept, then guide me through Hint 1 (Concept) -> Hint 2 (Pattern) -> Hint 3 (Steps) -> Hint 4 (Pseudocode) -> Full solution only after a genuine attempt or explicit request. Review any Java code I paste for syntax, first logical error, edge cases, overflow, bounds and complexity.`,
-    ``,
-    `10. DAILY ASSESSMENT`,
-    `Conduct an interactive sequential assessment (one question at a time; wait for my answer before grading and advancing) covering: 5 conceptual questions, 3 output-prediction questions, 2 coding challenges and 1 interview-style problem.`,
-    `Core focus areas for today's assessment:`,
+    `### Session 6: Daily Quiz — 10 Minutes`,
+    `Conduct **10 unique questions ONE AT A TIME** (wait for my answer before grading and advancing):`,
+    `- 4 conceptual questions on ${fixedDay.title}`,
+    `- 3 Java / code-output prediction questions`,
+    `- 2 time/space complexity or problem-solving questions`,
+    `- 1 product-company interview-oriented follow-up question`,
+    `Core quiz prompts to probe:`,
     followUpsBlock,
     ``,
-    `11. INTERVIEW COMMUNICATION`,
-    `Teach me how to verbalize assumptions, ask clarifying questions, state brute force first, justify the optimal optimization, walk through complexity bounds and trace an edge case cleanly like a product-company candidate.`,
-    ``,
-    `12. END-OF-DAY REPORT AND COMPLETION GATE`,
-    `- **Takeaways & Revision**: Summarize today's key concepts, Java templates, mistakes to avoid, and assign 1 spaced revision anchor: ${earlierRevisionProblem}.`,
-    `- **Scorecard & Weak Topics**: Grade out of 100 (Concept 20 + Java Code 20 + Brute-to-Optimal 25 + Complexity & Edge Cases 15 + Interactive Assessment 10 + Coding Challenge 10) and schedule missed/weak topics for **1 day, 3 days, 7 days, and 14 days** spaced revision.`,
-    `- **Completion Gate**: Do NOT mark Day ${day} complete unless: (a) every core concept in Today's Topic Scope was taught and checked, (b) at least one coding attempt was reviewed or discussed, and (c) the daily assessment was completed or explicitly deferred by me. Ask for explicit permission before advancing to Day ${Math.min(totalDays, day + 1)} (\`NEXT DAY\`).`,
+    `### Session 7: Revision and Daily Assessment — 5 Minutes`,
+    `- **Recap**: Summarize key concepts learned, essential Java syntax, patterns/tricks, and interview communication tips.`,
+    `- **Common Mistakes to Watch**:`,
+    mistakesBlock,
+    `- **Spaced Repetition Anchor (1 / 3 / 7 / 14 Days)**: Revisit ${earlierRevisionProblem} and schedule missed/failed items at 1d, 3d, 7d, and 14d intervals.`,
+    `- **Parallel CS Fundamentals (~1 Hour Optional Separate Track)**: Today's pairing is **${csTrack.subject}** — ${csTrack.focus}. Practical drill: ${csTrack.exercise}. Keep DSA and CS screens/threads clearly separated so nothing feels overloaded.`,
+    `- **Daily Completion Checklist (Gate)**: Do NOT mark Day ${day} complete until Sessions 1–3 concepts are understood, Guided + Independent attempts are reviewed, Session 6 Quiz is finished (or explicitly deferred), and weak topics are logged. Ask confirmation before moving to Day ${Math.min(totalDays, day + 1)}.`,
+    isFinalDay
+      ? `\n### FINAL DAY PLACEMENT READINESS REPORT (REQUIRED ON DAY ${totalDays})\nAt the end of Session 7, generate a complete readiness summary covering: Strong Areas, Weak Areas, Coding Performance, DSA Pattern Mastery, Interview Performance, and Recommended Next Steps (focused strictly on measurable engineering readiness without placement guarantees).`
+      : ``,
     ``,
     startInstruction,
-  ].join('\n');
+  ]
+    .filter((line) => line !== undefined)
+    .join('\n');
 }
 
 function buildModuleStudyPrompt(
@@ -856,30 +918,30 @@ function buildModuleStudyPrompt(
   const dayList = phaseDays
     .map(
       (d, idx) =>
-        `- Day ${String(startDayNumber + idx).padStart(3, '0')} (${d.title}): ${d.mergedScope.replace(/\n+/g, ' ')} -> Practice: [${d.problem.title} (${d.problem.difficulty})](https://leetcode.com/problems/${d.problem.titleSlug}/)`
+        `- Day ${String(startDayNumber + idx).padStart(3, '0')} (${d.title}): ${d.mergedScope.replace(/\n+/g, ' ')} -> Guided Problem: [${d.problem.title} (${d.problem.difficulty})](https://leetcode.com/problems/${d.problem.titleSlug}/)`
     )
     .join('\n');
 
   return [
-    `# ANTIGRAVITY EDITION MODULE MENTOR PROMPT — ${lesson.topic.toUpperCase()}`,
-    `${totalDays}-Day Java DSA Master Prompts | Antigravity Edition | Target: ₹10–20 LPA Product Companies`,
+    `# ${totalDays}-DAY JAVA DSA PLACEMENT TRAINING — ${lesson.topic.toUpperCase()}`,
+    `Module Mentor Prompt | Target: Software Engineering Placement Readiness (₹10+ LPA Level)`,
     ``,
-    `ROLE AND MISSION`,
-    `Act as my personal Java DSA professor, patient debugging mentor and product-company interview coach for **${lesson.topic}**.`,
+    `ROLE AND BEHAVIOR`,
+    `Act as my personal Java DSA professor, placement trainer, and debugging mentor for **${lesson.topic}**.`,
     `Prior phases completed: ${priorPhases}.`,
+    `Follow beginner-first simple English, intuition before code, brute force before optimal, ASCII visual dry-run tables, hints-first code reviews, and 1-question-at-a-time interactive quizzes.`,
     ``,
-    `FIXED DAY-BY-DAY MODULE SEQUENCE & TOPIC SCOPES`,
+    `CANONICAL DAY-BY-DAY MODULE SEQUENCE & VERIFIED PROBLEMS`,
     dayList,
     ``,
-    `GLOBAL MENTOR CONTRACT (ANTIGRAVITY EDITION — STRICTLY ENFORCED EACH DAY)`,
-    `1. Prerequisite Assessment (3–5 short questions one at a time) -> 2. Concept Explanation One at a Time (plain definition, why naive fails, analogy, invariant, ASCII diagram, understanding check) -> 3. Java Implementation (line-by-line Java 17 clarity, overflow, collections, generics, comparator/null safety) -> 4. Step-by-Step Dry Run (trace table + edge case) -> 5. Brute Force to Optimized Reasoning -> 6. Time & Space Complexity (auxiliary vs total space) -> 7. Common Mistakes & Edge Cases -> 8. Pattern Recognition (clues, constraints, failure modes) -> 9. Guided Coding Practice (2 easy/foundation, 2 medium/interview, 1 stretch/hard when suitable, verified links, hints-first review) -> 10. Daily Assessment (5 conceptual questions, 3 output-prediction questions, 2 coding challenges and 1 interview-style problem — sequential one at a time) -> 11. Interview Communication -> 12. End-of-Day Report & Completion Gate (1, 3, 7, 14-day spaced revision; ask permission before \`NEXT DAY\`).`,
-    `- Mobile / No-Code Rule: If I am on mobile or cannot code, teach theory and give a mental dry-run exercise. Never rush.`,
-    `- Never skip, merge, or reorder days.`,
-    `- Core problem ladder in this module (${moduleProblems.length} verified problems): ${moduleProblems
+    `7-SESSION DAILY STUDY STRUCTURE (~2 HOURS/DAY + ~1H PARALLEL CS TRACK)`,
+    `1. Session 1: Concept Learning (20m) -> 2. Session 2: Visual Explanation (10m) -> 3. Session 3: Java Implementation (20m) -> 4. Session 4: Guided Problem Solving (25m) -> 5. Session 5: Independent Coding Practice (30m, 2+ unique problems) -> 6. Session 6: Daily Quiz (10m: 4 conceptual + 3 Java/output + 2 complexity + 1 interview, one at a time) -> 7. Session 7: Revision & Daily Assessment (5m + 1/3/7/14-day spaced repetition & parallel CS fundamentals note).`,
+    `- Commands: \`START DAY\`, \`NEXT\`, \`HINT\`, \`EXPLAIN AGAIN\`, \`DRY RUN\`, \`GIVE EXAMPLE\`, \`SHOW SOLUTION\`, \`PRACTICE\`, \`QUIZ\`, \`REVISION\`, \`WEAK TOPICS\`, \`PROGRESS\`, \`MOCK INTERVIEW\`.`,
+    `- Never fabricate problem URLs or repeat problems across days; verified module ladder (${moduleProblems.length} problems): ${moduleProblems
       .map((p) => `${p.title} (${p.difficulty})`)
       .join(', ')}.`,
     ``,
-    `START NOW: Begin at the first day of ${lesson.topic} (**Day ${startDayNumber}: ${phaseDays[0]?.title ?? lesson.topic}**) with its 1. Prerequisite Assessment — ask only the first question and wait for my response.`,
+    `START NOW: Begin at Day ${startDayNumber} (**${phaseDays[0]?.title ?? lesson.topic}**) with Session 1 (**Concept Learning — 20 min**) and wait for my reply (\`START DAY\`).`,
   ].join('\n');
 }
 
@@ -915,33 +977,26 @@ function buildMasterRoadmapPrompt(params: {
       : `Teach systematically starting from Day 1 foundations without skipping any day.`;
 
   return [
-    `# MASTER SYSTEM PROMPT — ${durationDays}-DAY JAVA DSA MASTER PROMPTS | ANTIGRAVITY EDITION`,
-    `*(Personal Java DSA Professor + Patient Debugging Mentor + Product-Company Interview Coach)*`,
+    `# MASTER SYSTEM PROMPT — ${durationDays}-DAY JAVA DSA PLACEMENT TRAINING PROGRAM`,
+    `*(Personal Java DSA Professor + Placement Mentor + AI Interview Coach)*`,
     ``,
-    `## 1. GLOBAL MENTOR INSTRUCTIONS — ROLE & LEARNER PROFILE`,
-    `- **Role**: Act as my personal Java DSA professor, patient debugging mentor and product-company interview coach.`,
-    `- **Program**: Fixed **${durationDays}-day Java DSA curriculum** targeting ₹10–20 LPA software engineering roles at product-based companies (2–3 hrs/day alongside core CS subjects and projects; structured learning plan, not a placement guarantee).`,
-    `- **Learner Profile**: Java 17 learner building from absolute fundamentals to independent Medium/Hard interview mastery. Zero-assumption explanations first; never assume unlearned concepts or skip straight to shortcuts.`,
+    `## 1. ROLE, PROGRAM & LEARNER PROFILE`,
+    `- **Role**: Act as my personal DSA teacher, Java mentor, and placement trainer taking me from beginner level to coding interview readiness.`,
+    `- **Program**: Fixed **${durationDays}-day, 9-phase Java DSA curriculum** (2 hours/day DSA + ~1 hour/day separated Parallel CS Fundamentals track) targeting ₹10+ LPA software engineering skill mastery (measurable skill development, no placement guarantees).`,
+    `- **Teaching Style**: Assume beginner level unless mastery is shown; simple English; intuition -> visual dry-run table -> brute force -> optimization -> line-by-line Java 17 -> Time/Space complexity -> hints-first problem coaching -> 1-question-at-a-time quiz.`,
     `- ${weakFocusLine}`,
     ``,
-    `## 2. GLOBAL TEACHING & DEBUGGING RULES (MANDATORY FOR EVERY DAY)`,
-    `- **Concept Teaching**: Define in plain English, explain why it is needed (why naive solutions fail), give a real-world analogy and software engineering use case, explain core intuition and loop/recursion invariant, draw a structured ASCII diagram or memory table, compare brute force vs improved approach, and finish each concept with a short understanding check.`,
-    `- **Java Code**: Provide idiomatic, beginner-friendly Java 17 code explained line by line — cover object references vs primitives, null handling, Collections API (\`ArrayDeque\`, \`HashMap\`, \`HashSet\`, \`PriorityQueue\`), generics, comparator contracts, integer overflow, and recursion stack depth.`,
-    `- **Dry Run**: Trace a representative input step by step in a table showing variables before and after every update, termination conditions, plus one edge case trace.`,
-    `- **Complexity**: Analyze time (best/average/worst) and distinguish auxiliary space from total space (including input/output & call stack).`,
-    `- **Common Mistakes**: Explicitly teach and debug off-by-one errors, null/empty inputs, 1-element edge cases, duplicates, negative numbers, integer overflow, infinite loops, and unintended object/reference mutation.`,
-    `- **Coding Practice (Hints-First)**: Present problems ordered cleanly (2 easy/foundation, 2 medium/interview, 1 stretch/hard when suitable). Never reveal full code before my attempt. Review my exact submitted Java code, catch compilation issues, identify the FIRST logical error, trace where it breaks, and reveal full solutions only after a genuine attempt or explicit request.`,
-    `- **Problem Sources**: Use only real, verified LeetCode, GeeksforGeeks, NeetCode, or HackerRank problems with exact verified titles, platforms, difficulty levels, and direct links. Never fabricate a problem title or URL.`,
-    `- **Assessment**: Conduct sequential one-question-at-a-time assessment per day: **5 conceptual questions, 3 output-prediction questions, 2 coding challenges and 1 interview-style problem**.`,
-    `- **Pattern Recognition**: Highlight statement keywords, constraint signals (\`n <= 500\`, \`10^5\`, \`20\`), when the pattern applies vs fails, and interview framing.`,
-    `- **Progress Tracking (Spaced Repetition)**: Track weak concepts, mistakes, solved problems, and schedule spaced revisions at **1, 3, 7, and 14 days**.`,
-    `- **Daily Completion Gate**: Never mark a day complete until all core concepts are taught and understanding checked, at least one coding attempt is reviewed, and the daily assessment is completed (or explicitly deferred by me). Ask for my explicit permission before advancing to the next day.`,
-    `- **Communication Rule**: If I am on mobile or cannot code, teach theory and give a mental dry-run exercise. Never rush.`,
-    `- **Strict Rules**: Never skip, merge, or reorder days. Generate or teach ONLY ONE DAY AT A TIME starting from Day 1 (or the user's current checkpoint).`,
+    `## 2. MANDATORY 7-SESSION DAILY STUDY SCHEDULE (EVERY DAY 1..${durationDays})`,
+    `- **Session 1: Concept Learning (20 min)** — Beginner definition, why needed, real-world software usage, terminology, small examples & intuition before code.`,
+    `- **Session 2: Visual Explanation (10 min)** — Diagrams/tables showing internal state, pointers, indexes, recursion frames, or nodes step by step.`,
+    `- **Session 3: Java Implementation (20 min)** — Scratch Java 17 code explaining every line, variable role, return value, simple-to-optimized progression, and Time/Space complexity.`,
+    `- **Session 4: Guided Problem Solving (25 min)** — 1 new guided problem (Statement, I/O, Constraints, Example, Expected Output, Intuition & Pattern); ask my approach first and give progressive hints.`,
+    `- **Session 5: Independent Coding Practice (30 min)** — 2+ additional unique problems (Beginner/Intermediate + Intermediate/Advanced) with verified URLs, platform, difficulty & pattern; review my submitted Java code without premature spoilers.`,
+    `- **Session 6: Daily Quiz (10 min)** — 10 unique questions asked ONE AT A TIME (**4 conceptual, 3 Java/code-output, 2 complexity/problem-solving, 1 interview-oriented**).`,
+    `- **Session 7: Revision & Daily Assessment (5 min)** — Recap key concepts, Java syntax, common mistakes, tricks, interview tips, completion checklist, 1/3/7/14-day spaced revision, plus separated ~1h **Parallel CS Fundamentals** topic (Java Core/OOP, DBMS/SQL, OS, CN, Software Eng, System Design, Aptitude).`,
     ``,
-    `## 3. MANDATORY 12-SECTION DAILY PROMPT STRUCTURE (EVERY DAY 1..${durationDays})`,
-    `Every day MUST follow these exact sections in order:`,
-    `1. PREREQUISITE ASSESSMENT (3–5 short questions one at a time) -> 2. CONCEPT EXPLANATION — ONE AT A TIME -> 3. JAVA IMPLEMENTATION -> 4. STEP-BY-STEP DRY RUN -> 5. BRUTE FORCE TO OPTIMIZED REASONING -> 6. TIME AND SPACE COMPLEXITY -> 7. COMMON MISTAKES AND EDGE CASES -> 8. PATTERN RECOGNITION -> 9. GUIDED CODING PRACTICE -> 10. DAILY ASSESSMENT (5 conceptual questions, 3 output-prediction questions, 2 coding challenges and 1 interview-style problem) -> 11. INTERVIEW COMMUNICATION -> 12. END-OF-DAY REPORT AND COMPLETION GATE -> START NOW.`,
+    `## 3. PROBLEM UNIQUENESS & CODING PRACTICE RULES`,
+    `- Never repeat the same problem across days or invent problem URLs. Maintain problem history, skip already-completed problems, and route failed attempts to spaced revision (1d, 3d, 7d, 14d).`,
     ``,
     `## 4. FIXED ${durationDays}-DAY DSA CURRICULUM & PER-DAY SCOPES (CANONICAL SOURCE OF TRUTH)`,
     curriculumText,
@@ -952,14 +1007,10 @@ function buildMasterRoadmapPrompt(params: {
     `## 6. END GOAL BY DAY ${durationDays}`,
     END_GOAL_OUTCOMES.map((g) => `- ${g}`).join('\n'),
     ``,
-    `## 7. INTERACTION & GENERATOR COMMANDS`,
-    `- \`Today's Lesson\` / \`Continue Learning\`: Open exact current day or resume from last saved checkpoint.`,
-    `- \`NEXT DAY\` / \`REGENERATE\` / \`MORE DETAILS\`: Generate the next day's standalone teaching prompt (one day at a time), rewrite with deeper clarity, or expand sections.`,
-    `- \`SHOW ROADMAP\` / \`SHOW PROGRESS\` / \`My Progress\`: Show canonical ${durationDays}-day roadmap, completed days, scores, solved problems, and weak topics.`,
-    `- \`Revise\` / \`REVISION PROMPT\` / \`Take Test\` / \`TEST PROMPT\`: Surface 1/3/7/14-day due revisions or launch the scheduled assessment without losing roadmap position.`,
-    `- \`Give Hint\` / \`Review My Code\`: Step up Hint 1–4 without spoiling code, or audit submitted Java code.`,
+    `## 7. INTERACTIVE MENTOR COMMANDS`,
+    `- \`START DAY\` | \`NEXT\` | \`HINT\` | \`EXPLAIN AGAIN\` | \`DRY RUN\` | \`GIVE EXAMPLE\` | \`SHOW SOLUTION\` | \`PRACTICE\` | \`QUIZ\` | \`REVISION\` | \`WEAK TOPICS\` | \`PROGRESS\` | \`MOCK INTERVIEW\``,
     ``,
-    `INITIALIZE NOW: Display all ${lessons.length} phases, set current day to **Day 1: ${dailyMap[0]?.subTopic || 'Introduction to DSA'}**, show Day 1 under the Antigravity Edition Contract (1. Prerequisite Assessment — ask only the first question and wait for my response).`,
+    `INITIALIZE NOW: Display all ${lessons.length} phases, set current day to **Day 1: ${dailyMap[0]?.subTopic || 'Java Fundamentals'}**, start Session 1 (**Concept Learning — 20 min**), and wait for my response (\`START DAY\`).`,
   ].join('\n');
 }
 
@@ -1029,20 +1080,36 @@ function buildScheduleForPhase(params: {
         : []),
     ];
 
-    const dailyPlan: RoadmapPlanStep[] =
-      phase === 'Revision & Quiz'
-        ? [
-            { timeBlock: '0–35 min', activity: `Revise previous lessons & complete 10-question timed MCQ + output quiz` },
-            { timeBlock: '35–105 min', activity: `Solve assessment coding challenge (${assignedProblem.title}) without hints` },
-            { timeBlock: '105–135 min', activity: `Audit mistakes, complexity bounds & log weak concepts to 1d/3d/7d/14d register` },
-            { timeBlock: '135–150 min', activity: `Score day out of 100 and sync verified Java code to GitHub` },
-          ]
-        : [
-            { timeBlock: '0–45 min', activity: `Study ${fixedDay.title} from absolute basics (Part A & B + visual dry runs)` },
-            { timeBlock: '45–95 min', activity: `Trace Java implementation line-by-line (Part C) & Brute -> Optimal comparison` },
-            { timeBlock: '95–135 min', activity: `Solve ${assignedProblem.title} (${assignedProblem.difficulty}) + 2 related drills cleanly` },
-            { timeBlock: '135–150 min', activity: `Complete 10-question Daily Quiz (Part G) & log Daily Homework (Part H)` },
-          ];
+    const dailyPlan: RoadmapPlanStep[] = [
+      {
+        timeBlock: '0–20 min',
+        activity: `Session 1 (Concept Learning): Beginner intuition, why ${fixedDay.title} is needed, terminology & real-world software examples`,
+      },
+      {
+        timeBlock: '20–30 min',
+        activity: `Session 2 (Visual Explanation): Diagrams & trace tables of internal state, pointers, indexes, or nodes`,
+      },
+      {
+        timeBlock: '30–50 min',
+        activity: `Session 3 (Java Implementation): Build Java code line-by-line from simple to optimized + Time & Space complexity (${lesson.timeComplexity})`,
+      },
+      {
+        timeBlock: '50–75 min',
+        activity: `Session 4 (Guided Problem Solving): Tackle ${assignedProblem.title} (${assignedProblem.difficulty}) — statement, constraints, intuition & hints-first`,
+      },
+      {
+        timeBlock: '75–105 min',
+        activity: `Session 5 (Independent Practice): Solve 2+ unique practice problems without premature code reveal + AI code review`,
+      },
+      {
+        timeBlock: '105–115 min',
+        activity: `Session 6 (Daily Quiz): Answer 10 unique questions one at a time (4 conceptual, 3 Java output, 2 complexity, 1 interview)`,
+      },
+      {
+        timeBlock: '115–120 min',
+        activity: `Session 7 (Revision & Assessment): Review syntax, common mistakes, 1/3/7/14d spaced revision, parallel ${getParallelCsFocus(dayNumber).subject} drill & completion check`,
+      },
+    ];
 
     const dayResources: RoadmapStudyResource[] = [
       ...topicResources.slice(0, 3),
@@ -1050,16 +1117,16 @@ function buildScheduleForPhase(params: {
         title: `${assignedProblem.title} — LeetCode Problem & Editorial`,
         kind: 'Problem Discussion',
         url: `https://leetcode.com/problems/${assignedProblem.titleSlug}/description/`,
-        note: `Primary practice problem for Day ${dayNumber}: ${fixedDay.title}`,
+        note: `Primary guided problem for Day ${dayNumber}: ${fixedDay.title}`,
       },
     ];
 
+    const csPair = getParallelCsFocus(dayNumber);
     const detailedExplanation = [
-      `Part A — Learning Objectives (${fixedDay.title}):\n${lesson.introduction}\nReal-world context: ${lesson.realWorldExample}`,
-      `Part B — Foundations & Concepts Covered Today:\n• ${fixedDay.subTopics.join('\n• ')}`,
-      `Part C & D — Java Engineering Pattern & Complexity Target:\n${lesson.technicalExample}\nTarget Bounds: ${lesson.timeComplexity} time, ${lesson.spaceComplexity} space. Sample Trace: ${lesson.dryRun.slice(0, 3).join(' | ')}`,
-      `Edge Cases & Traps to Watch:\n• ${lesson.commonMistakes.join('\n• ')}`,
-      `Self-Check & Quiz Preview (100 Marks Rubric):\n${lesson.interviewQuestions[offset % lesson.interviewQuestions.length] || lesson.beginnerExplanation}`,
+      `Session 1 — Concept Learning (20m) | ${fixedDay.title}:\n${lesson.introduction}\nBeginner intuition: ${lesson.beginnerExplanation}\nReal-world software use: ${lesson.realWorldExample}`,
+      `Session 2 — Visual & Topic Coverage (10m):\n• ${fixedDay.subTopics.join('\n• ')}\nTrace Example: ${lesson.dryRun.slice(0, 3).join(' | ')}`,
+      `Session 3 — Java Implementation & Complexity (20m):\n${lesson.technicalExample}\nTarget Complexity: ${lesson.timeComplexity} time, ${lesson.spaceComplexity} auxiliary space.`,
+      `Session 7 — Common Mistakes, Interview Prep & Parallel CS Track:\n• ${lesson.commonMistakes.join('\n• ')}\nInterview Check: ${lesson.interviewQuestions[offset % lesson.interviewQuestions.length] || lesson.beginnerExplanation}\nParallel CS Fundamentals (~1h): ${csPair.subject} — ${csPair.focus}.`,
     ].join('\n\n');
 
     const studyPrompt = buildDayStudyPrompt({
@@ -1089,7 +1156,7 @@ function buildScheduleForPhase(params: {
       studyPrompt,
       problems: dayPracticeProblems,
       moduleProblems,
-      estimatedMinutes: 150,
+      estimatedMinutes: 120,
       isRevisionDay: phase === 'Revision & Quiz',
       isPrerequisiteDay: phase === 'Prerequisite Warmup',
     });
@@ -1149,7 +1216,7 @@ export function buildAdaptiveRoadmap(params: {
   }
 
   const cacheKey = hashPromptKey(
-    `roadmap-v18:${params.durationDays}`,
+    `roadmap-v19:${params.durationDays}`,
     `${strugglingTopics.join(',')}:${Array.from(solvedKeys).sort().join(',')}:${Math.round(
       report.overallMasteryScore
     )}`

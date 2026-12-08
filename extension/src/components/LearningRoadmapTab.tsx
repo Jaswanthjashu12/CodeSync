@@ -203,9 +203,9 @@ export function LearningRoadmapTab({
       (!hasFixed9Phases ||
         !Array.isArray(roadmap.dailyMap) ||
         roadmap.dailyMap.length === 0 ||
-        !roadmap.masterPrompt?.includes('ANTIGRAVITY EDITION') ||
+        !roadmap.masterPrompt?.includes('JAVA DSA PLACEMENT TRAINING PROGRAM') ||
         !roadmap.dailyMap[0]?.detailedExplanation ||
-        !roadmap.dailyMap[0]?.studyPrompt?.includes('12. END-OF-DAY REPORT AND COMPLETION GATE') ||
+        !roadmap.dailyMap[0]?.studyPrompt?.includes('Session 7: Revision and Daily Assessment') ||
         !roadmap.dailyMap[0]?.studyPrompt?.includes(`${roadmap.durationDays}-Day Java DSA Master Prompts`) ||
         !Array.isArray(roadmap.dailyMap[0]?.problems) ||
         roadmap.dailyMap[0].problems.length < 2 ||

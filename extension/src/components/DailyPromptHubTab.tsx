@@ -106,8 +106,8 @@ export function DailyPromptHubTab({
       roadmap &&
       Array.isArray(roadmap.dailyMap) &&
       roadmap.dailyMap.length === roadmap.durationDays &&
-      Boolean(roadmap.masterPrompt?.includes('ANTIGRAVITY EDITION')) &&
-      Boolean(roadmap.dailyMap[0]?.studyPrompt?.includes('12. END-OF-DAY REPORT AND COMPLETION GATE')) &&
+      Boolean(roadmap.masterPrompt?.includes('JAVA DSA PLACEMENT TRAINING PROGRAM')) &&
+      Boolean(roadmap.dailyMap[0]?.studyPrompt?.includes('Session 7: Revision and Daily Assessment')) &&
       Boolean(roadmap.dailyMap[0]?.studyPrompt?.includes(`${roadmap.durationDays}-Day Java DSA Master Prompts`)) &&
       (roadmap.dailyMap[0]?.problems?.length ?? 0) >= 2 &&
       roadmap.lessons.length === 9 &&
@@ -145,8 +145,8 @@ export function DailyPromptHubTab({
       roadmap &&
       Array.isArray(roadmap.dailyMap) &&
       roadmap.dailyMap.length === roadmap.durationDays &&
-      Boolean(roadmap.masterPrompt?.includes('ANTIGRAVITY EDITION')) &&
-      Boolean(roadmap.dailyMap[0]?.studyPrompt?.includes('12. END-OF-DAY REPORT AND COMPLETION GATE')) &&
+      Boolean(roadmap.masterPrompt?.includes('JAVA DSA PLACEMENT TRAINING PROGRAM')) &&
+      Boolean(roadmap.dailyMap[0]?.studyPrompt?.includes('Session 7: Revision and Daily Assessment')) &&
       Boolean(roadmap.dailyMap[0]?.studyPrompt?.includes(`${roadmap.durationDays}-Day Java DSA Master Prompts`)) &&
       (roadmap.dailyMap[0]?.problems?.length ?? 0) >= 2 &&
       roadmap.lessons.length === 9 &&
