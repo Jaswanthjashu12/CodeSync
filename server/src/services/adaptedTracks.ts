@@ -4,6 +4,7 @@ import {
   type FixedDayProblemRef,
 } from './fixed120Curriculum.js';
 import { DAY_EXTRA_PROBLEMS } from './dayPracticeSets.js';
+import { DAY_PROMPT_DETAILS, type DayPromptDetail } from './dayPromptDetails.js';
 import { PDF_ANTIGRAVITY_SCOPES } from './pdfAntigravityScopes.js';
 
 export interface AdaptedDaySpec {
@@ -18,6 +19,7 @@ export interface ResolvedAdaptedDay extends FixedCurriculumDay {
   adaptedRangeLabel?: string;
   mergedScope: string;
   mergedExtras: FixedDayProblemRef[];
+  detail: DayPromptDetail;
 }
 
 function span(phaseId: string, startDay: number, endDay: number, leadDay: number, title?: string): AdaptedDaySpec {
@@ -260,6 +262,44 @@ function dedupeProblems(list: FixedDayProblemRef[], excludeSlug: string): FixedD
   return out;
 }
 
+function getSingleDayDetail(d: FixedCurriculumDay): DayPromptDetail {
+  return (
+    DAY_PROMPT_DETAILS[d.day] ?? {
+      prerequisite: `Prior lessons in ${d.phaseId}`,
+      realWorldUse: d.practiceNote,
+      visualGuide: `Draw a clean state/trace table walking through ${d.title}.`,
+      javaFocus: `Write idiomatic Java 17 code for ${d.title} (${d.problem.title}).`,
+      timeComplexity: 'Optimal problem complexity',
+      spaceComplexity: 'Minimal auxiliary workspace',
+      mistakes: ['Check null/empty, single-element, boundary index, and overflow cases.'],
+      quizFocus: [`Explain the key invariant and edge cases of ${d.title}.`],
+    }
+  );
+}
+
+function mergeDetails(sourceDays: FixedCurriculumDay[], lead: FixedCurriculumDay): DayPromptDetail {
+  const details = sourceDays.map((sd) => ({ day: sd, meta: getSingleDayDetail(sd) }));
+  const leadMeta = getSingleDayDetail(lead);
+  const firstMeta = details[0]?.meta ?? leadMeta;
+
+  const uniqueRealWorld = Array.from(new Set(details.map((x) => x.meta.realWorldUse))).slice(0, 2);
+  const combinedVisual = details.map((x) => `${x.day.title}: ${x.meta.visualGuide}`).join(' | ');
+  const combinedJava = details.map((x) => `${x.day.title}: ${x.meta.javaFocus}`).join(' | ');
+  const combinedMistakes = Array.from(new Set(details.flatMap((x) => x.meta.mistakes.slice(0, 2)))).slice(0, 4);
+  const combinedQuiz = Array.from(new Set(details.flatMap((x) => x.meta.quizFocus.slice(0, 2)))).slice(0, 4);
+
+  return {
+    prerequisite: firstMeta.prerequisite,
+    realWorldUse: uniqueRealWorld.join(' '),
+    visualGuide: combinedVisual,
+    javaFocus: combinedJava,
+    timeComplexity: leadMeta.timeComplexity,
+    spaceComplexity: leadMeta.spaceComplexity,
+    mistakes: combinedMistakes,
+    quizFocus: combinedQuiz,
+  };
+}
+
 export function buildAdaptedPhaseDays(
   totalDays: 30 | 60 | 90 | 120,
   phaseId: string
@@ -273,6 +313,7 @@ export function buildAdaptedPhaseDays(
         PDF_ANTIGRAVITY_SCOPES[d.day] ??
         `${d.subTopics.join('; ')}; Practice: ${d.practiceNote}.`,
       mergedExtras: DAY_EXTRA_PROBLEMS[d.day] ?? [],
+      detail: getSingleDayDetail(d),
     }));
   }
 
@@ -297,6 +338,7 @@ export function buildAdaptedPhaseDays(
           PDF_ANTIGRAVITY_SCOPES[lead.day] ??
           `${lead.subTopics.join('; ')}; Practice: ${lead.practiceNote}.`,
         mergedExtras: DAY_EXTRA_PROBLEMS[lead.day] ?? [],
+        detail: getSingleDayDetail(lead),
       };
     }
 
@@ -335,6 +377,7 @@ export function buildAdaptedPhaseDays(
       adaptedRangeLabel: `Adapts 120-Day Days ${spec.startDay}–${spec.endDay}`,
       mergedScope,
       mergedExtras: dedupeProblems(candidateExtras, lead.problem.titleSlug).slice(0, 5),
+      detail: mergeDetails(sourceDays, lead),
     };
   });
 }

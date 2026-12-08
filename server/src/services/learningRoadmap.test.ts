@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { ProblemAttemptTelemetry } from '../types/index.js';
 import { CURATED_ADAPTED_TRACKS } from './adaptedTracks.js';
+import { DAY_PROMPT_DETAILS } from './dayPromptDetails.js';
 import { buildAdaptiveRoadmap } from './learningRoadmap.js';
 
 test('buildAdaptiveRoadmap follows fixed 9-phase 120-day curriculum and reinforces struggling topics', () => {
@@ -137,10 +138,11 @@ test('all 120 daily mentor prompts exist in order with 7-session schedule, CS fu
     assert.ok(task.detailedExplanation.trim().length > 0, `Day ${expectedDay} detailedExplanation populated`);
     assert.ok((task.studyPrompt?.trim().length ?? 0) > 1000, `Day ${expectedDay} studyPrompt populated`);
     assert.ok(task.studyPrompt?.includes(expectedHeader), `Day ${expectedDay} includes ${expectedHeader}`);
-    assert.ok(task.studyPrompt?.includes('Placement Training Edition'), `Day ${expectedDay} includes Placement Training Edition`);
+    assert.ok(task.studyPrompt?.includes('Topic-Matched 7-Session Mentor Prompt'), `Day ${expectedDay} is topic-matched`);
     assert.ok(task.studyPrompt?.includes('1. LEARNING OBJECTIVES & PREREQUISITES'), `Day ${expectedDay} includes objectives & prerequisites`);
     assert.ok(task.studyPrompt?.includes('2. AI MENTOR BEHAVIOR & INTERACTIVE COMMANDS'), `Day ${expectedDay} includes AI behavior & commands`);
     assert.ok(task.studyPrompt?.includes('Session 7: Revision and Daily Assessment — 5 Minutes'), `Day ${expectedDay} includes Session 7`);
+    assert.ok(DAY_PROMPT_DETAILS[expectedDay], `Day ${expectedDay} has dedicated day-level teaching metadata`);
 
     assert.ok(task.problems.length >= 3, `Day ${expectedDay} has at least 3 distinct practice problems`);
     primarySlugs.add(task.problems[0].titleSlug);
@@ -164,6 +166,19 @@ test('all 120 daily mentor prompts exist in order with 7-session schedule, CS fu
   });
 
   assert.equal(primarySlugs.size, 120, 'Every day 1..120 must have a unique primary problem');
+
+  // Verify zero cross-topic boilerplate bleed between distinct days
+  const day1Prompt = roadmap.dailyMap[0].studyPrompt ?? '';
+  assert.ok(day1Prompt.includes('javac'));
+  assert.ok(day1Prompt.includes('None — starting from absolute zero'));
+  assert.equal(day1Prompt.includes('fixed 26 alphabet slots'), false);
+  assert.equal(day1Prompt.includes('StringBuilder'), false);
+
+  const day47Prompt = roadmap.dailyMap[46].studyPrompt ?? '';
+  assert.ok(day47Prompt.includes('monotonic decreasing stack'));
+  assert.ok(day47Prompt.includes('Daily Temperatures'));
+  assert.equal(day47Prompt.includes('Floyd cycle entry detection'), false);
+  assert.equal(day47Prompt.includes('res.add(path)'), false);
 });
 
 test('30, 60, and 90-day adapted tracks partition Days 1..120 contiguously with zero skipped concepts', () => {

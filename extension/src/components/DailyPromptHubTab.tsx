@@ -107,7 +107,7 @@ export function DailyPromptHubTab({
       Array.isArray(roadmap.dailyMap) &&
       roadmap.dailyMap.length === roadmap.durationDays &&
       Boolean(roadmap.masterPrompt?.includes('JAVA DSA PLACEMENT TRAINING PROGRAM')) &&
-      Boolean(roadmap.dailyMap[0]?.studyPrompt?.includes('Session 7: Revision and Daily Assessment')) &&
+      Boolean(roadmap.dailyMap[0]?.studyPrompt?.includes('Topic-Matched 7-Session Mentor Prompt')) &&
       Boolean(roadmap.dailyMap[0]?.studyPrompt?.includes(`${roadmap.durationDays}-Day Java DSA Master Prompts`)) &&
       (roadmap.dailyMap[0]?.problems?.length ?? 0) >= 2 &&
       roadmap.lessons.length === 9 &&
@@ -146,7 +146,7 @@ export function DailyPromptHubTab({
       Array.isArray(roadmap.dailyMap) &&
       roadmap.dailyMap.length === roadmap.durationDays &&
       Boolean(roadmap.masterPrompt?.includes('JAVA DSA PLACEMENT TRAINING PROGRAM')) &&
-      Boolean(roadmap.dailyMap[0]?.studyPrompt?.includes('Session 7: Revision and Daily Assessment')) &&
+      Boolean(roadmap.dailyMap[0]?.studyPrompt?.includes('Topic-Matched 7-Session Mentor Prompt')) &&
       Boolean(roadmap.dailyMap[0]?.studyPrompt?.includes(`${roadmap.durationDays}-Day Java DSA Master Prompts`)) &&
       (roadmap.dailyMap[0]?.problems?.length ?? 0) >= 2 &&
       roadmap.lessons.length === 9 &&

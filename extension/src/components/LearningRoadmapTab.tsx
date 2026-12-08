@@ -205,7 +205,7 @@ export function LearningRoadmapTab({
         roadmap.dailyMap.length === 0 ||
         !roadmap.masterPrompt?.includes('JAVA DSA PLACEMENT TRAINING PROGRAM') ||
         !roadmap.dailyMap[0]?.detailedExplanation ||
-        !roadmap.dailyMap[0]?.studyPrompt?.includes('Session 7: Revision and Daily Assessment') ||
+        !roadmap.dailyMap[0]?.studyPrompt?.includes('Topic-Matched 7-Session Mentor Prompt') ||
         !roadmap.dailyMap[0]?.studyPrompt?.includes(`${roadmap.durationDays}-Day Java DSA Master Prompts`) ||
         !Array.isArray(roadmap.dailyMap[0]?.problems) ||
         roadmap.dailyMap[0].problems.length < 2 ||
