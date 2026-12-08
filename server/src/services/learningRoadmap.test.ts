@@ -3,7 +3,7 @@ import test from 'node:test';
 import type { ProblemAttemptTelemetry } from '../types/index.js';
 import { buildAdaptiveRoadmap } from './learningRoadmap.js';
 
-test('buildAdaptiveRoadmap follows fixed 11-phase 120-day curriculum and reinforces struggling topics', () => {
+test('buildAdaptiveRoadmap follows fixed 9-phase 120-day curriculum and reinforces struggling topics', () => {
   const attempts: ProblemAttemptTelemetry[] = [
     {
       titleSlug: 'longest-substring-without-repeating-characters',
@@ -28,22 +28,23 @@ test('buildAdaptiveRoadmap follows fixed 11-phase 120-day curriculum and reinfor
       attempts,
     });
     assert.equal(roadmap.durationDays, duration);
-    assert.equal(roadmap.lessons.length, 11);
-    assert.equal(roadmap.lessons[0].id, 'phase-1-foundations');
-    assert.equal(roadmap.lessons[10].id, 'phase-11-placement-mastery');
+    assert.equal(roadmap.lessons.length, 9);
+    assert.equal(roadmap.lessons[0].id, 'phase-1-java-fundamentals');
+    assert.equal(roadmap.lessons[8].id, 'phase-9-placement-interview-prep');
     assert.equal(roadmap.dailyMap.length, duration);
     assert.ok((roadmap.masterPrompt?.length ?? 0) > 1000);
     assert.ok(roadmap.masterPrompt?.includes(`${duration}-DAY JAVA DSA MASTER PROMPTS | ANTIGRAVITY EDITION`));
     assert.ok(roadmap.masterPrompt?.includes('GLOBAL MENTOR INSTRUCTIONS'));
+    assert.ok(roadmap.masterPrompt?.includes('END GOAL BY DAY'));
     assert.ok(roadmap.masterPrompt?.includes('NEXT DAY'));
     assert.ok(roadmap.masterPrompt?.includes('12. END-OF-DAY REPORT AND COMPLETION GATE'));
     assert.ok(roadmap.masterPrompt?.includes('5 conceptual questions, 3 output-prediction questions, 2 coding challenges and 1 interview-style problem'));
     assert.ok(roadmap.masterPrompt?.includes('If I am on mobile or cannot code, teach theory and give a mental dry-run exercise'));
     assert.equal(roadmap.dailyMap[0].day, 1);
-    assert.equal(roadmap.dailyMap[0].subTopic, 'Introduction to DSA');
+    assert.equal(roadmap.dailyMap[0].subTopic, 'Java Introduction, JDK/JRE/JVM & Compilation');
     assert.equal(roadmap.dailyMap[0].problems[0]?.difficulty, 'Easy');
     assert.equal(roadmap.dailyMap[roadmap.dailyMap.length - 1].day, duration);
-    assert.equal(roadmap.dailyMap[roadmap.dailyMap.length - 1].subTopic, 'FINAL DSA INTERVIEW');
+    assert.equal(roadmap.dailyMap[roadmap.dailyMap.length - 1].subTopic, 'Final Placement Simulation');
     assert.ok(roadmap.dailyMap[0].whatToStudy.length >= 2);
     assert.ok(roadmap.dailyMap[0].dailyPlan.length >= 3);
     assert.ok(roadmap.dailyMap[0].resources.length >= 3);
@@ -63,10 +64,10 @@ test('buildAdaptiveRoadmap follows fixed 11-phase 120-day curriculum and reinfor
       roadmap.dailyMap[0].problems[0]?.titleSlug,
       roadmap.dailyMap[1].problems[0]?.titleSlug
     );
-    const phase2Lesson = roadmap.lessons.find((l) => l.id === 'phase-2-arrays-hashing');
+    const phase2Lesson = roadmap.lessons.find((l) => l.id === 'phase-2-arrays-patterns');
     assert.ok(phase2Lesson);
-    assert.ok(phase2Lesson.prerequisitesInserted.includes('Phase 1: Programming & DSA Foundations'));
-    assert.ok(roadmap.strugglingTopicsDetected.includes('Phase 2: Arrays, Hashing & Core Patterns'));
+    assert.ok(phase2Lesson.prerequisitesInserted.includes('Phase 1: Java Fundamentals'));
+    assert.ok(roadmap.strugglingTopicsDetected.includes('Phase 2: Arrays and Problem-Solving Patterns'));
     assert.ok(phase2Lesson.practiceProblems.some((p) => p.titleSlug === 'contains-duplicate'));
     assert.ok(phase2Lesson.javaImplementation.includes('class Solution'));
     assert.ok(phase2Lesson.quiz.length >= 1);
@@ -76,27 +77,28 @@ test('buildAdaptiveRoadmap follows fixed 11-phase 120-day curriculum and reinfor
     durationDays: 120,
     leetcode: null,
     attempts: [],
-    solvedSlugs: ['build-array-from-permutation', 'BuildArrayFromPermutation.java', 'two-sum'],
+    solvedSlugs: ['fizz-buzz', 'FizzBuzz.java', 'two-sum'],
   });
-  assert.equal(full120.dailyMap[2].subTopic, 'Methods and Arrays');
-  assert.equal(full120.dailyMap[2].problems[0]?.titleSlug, 'build-array-from-permutation');
+  assert.equal(full120.dailyMap[2].subTopic, 'Conditional Statements — if, else-if, switch');
+  assert.equal(full120.dailyMap[2].problems[0]?.titleSlug, 'fizz-buzz');
   assert.equal(full120.dailyMap[2].problems[0]?.alreadySolved, true);
-  assert.equal(full120.dailyMap[13].problems[0]?.titleSlug, 'two-sum');
-  assert.equal(full120.dailyMap[13].problems[0]?.alreadySolved, true);
-  assert.equal(full120.dailyMap[6].subTopic, 'FOUNDATION REVISION TEST 1');
-  assert.equal(full120.dailyMap[12].subTopic, 'Hashing Fundamentals');
-  assert.equal(full120.dailyMap[17].subTopic, 'Sliding Window — Fundamentals (Fixed Size)');
-  assert.equal(full120.dailyMap[21].subTopic, 'PHASE 2 ASSESSMENT');
-  assert.equal(full120.dailyMap[22].subTopic, 'Linear Search and Binary Search');
-  assert.equal(full120.dailyMap[30].subTopic, 'Linked List Fundamentals');
-  assert.equal(full120.dailyMap[37].subTopic, 'Monotonic Stack');
-  assert.equal(full120.dailyMap[42].subTopic, 'Recursion Fundamentals');
-  assert.equal(full120.dailyMap[52].subTopic, 'Tree Fundamentals');
-  assert.equal(full120.dailyMap[66].subTopic, 'Heap Fundamentals');
-  assert.equal(full120.dailyMap[74].subTopic, 'Graph Fundamentals');
-  assert.equal(full120.dailyMap[90].subTopic, 'Introduction to Dynamic Programming');
-  assert.equal(full120.dailyMap[106].subTopic, 'Greedy Fundamentals');
-  assert.equal(full120.dailyMap[119].subTopic, 'FINAL DSA INTERVIEW');
+  assert.equal(full120.dailyMap[17].problems[0]?.titleSlug, 'two-sum');
+  assert.equal(full120.dailyMap[17].problems[0]?.alreadySolved, true);
+  assert.equal(full120.dailyMap[9].subTopic, 'OOP Fundamentals — Classes, Constructors & 4 Pillars');
+  assert.equal(full120.dailyMap[10].subTopic, 'Time & Space Complexity — Big O, Omega & Theta');
+  assert.equal(full120.dailyMap[19].subTopic, 'Fixed-Size Sliding Window');
+  assert.equal(full120.dailyMap[24].subTopic, 'Matrix Advanced & Phase 2 Assessment');
+  assert.equal(full120.dailyMap[25].subTopic, 'Linear Search & Binary Search Fundamentals');
+  assert.equal(full120.dailyMap[35].subTopic, 'Recursion Fundamentals — Base Case, Recursive Case & Call Stack');
+  assert.equal(full120.dailyMap[40].subTopic, 'Linked List Fundamentals — Nodes, Head, Tail, Insertion & Deletion');
+  assert.equal(full120.dailyMap[46].subTopic, 'Monotonic Stack');
+  assert.equal(full120.dailyMap[50].subTopic, 'Binary Trees — Terminology, Structure, Height & Depth');
+  assert.equal(full120.dailyMap[60].subTopic, 'Heap Fundamentals — Min/Max Heap & Array Representation');
+  assert.equal(full120.dailyMap[65].subTopic, 'Greedy Algorithms — Greedy Choice & Sorting-Based Greedy');
+  assert.equal(full120.dailyMap[78].subTopic, 'Graph Fundamentals — Vertices, Edges, Directed & Undirected');
+  assert.equal(full120.dailyMap[94].subTopic, 'DP Introduction — Overlapping Subproblems & Optimal Substructure');
+  assert.equal(full120.dailyMap[108].subTopic, 'Arrays, Strings, Hashing & Two Pointers Revision + Timed Test');
+  assert.equal(full120.dailyMap[119].subTopic, 'Final Placement Simulation');
   assert.equal(full120.dailyMap.filter((d) => d.subTopic.includes('Timed Recall')).length, 0);
 });
 

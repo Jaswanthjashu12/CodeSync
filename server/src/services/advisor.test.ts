@@ -159,8 +159,8 @@ test('Readiness Index rewards balanced Medium/Hard profiles above Easy-heavy pro
 test('AI Search Agent resolves curriculum days, DSA concepts, and open web queries cleanly', async () => {
   assert.equal(cleanSearchQuery('What is the CAP theorem?'), 'CAP theorem');
 
-  const dayMatch = searchCurriculumAndProblems('Explain Day 38 Monotonic Stack');
-  assert.equal(dayMatch.days[0]?.day, 38);
+  const dayMatch = searchCurriculumAndProblems('Explain Day 47 Monotonic Stack');
+  assert.equal(dayMatch.days[0]?.day, 47);
   assert.equal(dayMatch.problems[0]?.titleSlug, 'daily-temperatures');
 
   const baseline = await generateRecommendations({

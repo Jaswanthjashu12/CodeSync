@@ -15,6 +15,7 @@ import { TtlCache } from './cache.js';
 import { analyzeDSAIntelligence } from './dsaIntelligence.js';
 import { hashPromptKey } from './geminiClient.js';
 import {
+  END_GOAL_OUTCOMES,
   FIXED_120_DAYS,
   PHASE_RESOURCES,
   type FixedCurriculumDay,
@@ -42,84 +43,88 @@ const PHASE_LESSONS: PhaseLessonTemplate[] = [
   {
     phaseNumber: 1,
     fixedSpan120: 10,
-    id: 'phase-1-foundations',
-    topic: 'Phase 1: Programming & DSA Foundations',
-    slug: 'array',
-    matchTags: ['array', 'string', 'sorting', 'math', 'bit manipulation'],
+    id: 'phase-1-java-fundamentals',
+    topic: 'Phase 1: Java Fundamentals',
+    slug: 'string',
+    matchTags: ['array', 'string', 'math', 'simulation'],
     prerequisites: [],
     introduction:
-      'Build rock-solid Java fundamentals (types, Scanner/BufferedReader, pass-by-value, Strings & StringBuilder), asymptotic Big-O analysis, basic array/sorting algorithms, and foundational math & bit operations before jumping into advanced interview patterns.',
+      'Build complete fluency in Java execution (JDK, JRE, JVM), primitive data types, type casting, operators, console I/O, conditionals, loops, methods/overloading, 1D array CRUD, String/StringBuilder immutability, and OOP fundamentals.',
     beginnerExplanation:
-      'Think of Phase 1 as learning grammar and arithmetic before writing essays: once loops, indices, StringBuilder, Merge/Quick Sort, GCD, and Big-O bounds feel automatic, every advanced DSA pattern becomes much easier.',
+      'Think of Phase 1 as learning Java grammar cleanly before DSA patterns: once loops, array indices, methods, StringBuilder, and OOP classes feel automatic, every problem-solving pattern builds smoothly on top.',
     realWorldExample:
-      'Choosing StringBuilder when assembling large logs in Java, sorting e-commerce results cleanly, and estimating whether an algorithm finishes under 1 second for n = 10^5 items.',
+      'Compiling `.java` bytecode onto the JVM, formatting clean records with `StringBuilder`, and structuring backend services with encapsulated classes and polymorphic interfaces.',
     technicalExample:
-      'Use single-pass O(n) prefix accumulation or O(n log n) Merge Sort instead of O(n^2) nested scans or repeated immutable String `+` concatenation inside loops.',
+      'Use `StringBuilder` inside loops instead of repeated String `+` concatenation so building an n-character string stays O(n) instead of O(n^2).',
     javaImplementation: `class Solution {
-    public int[] runningSum(int[] nums) {
-        int[] ans = new int[nums.length];
-        int running = 0;
-        for (int i = 0; i < nums.length; i++) {
-            running += nums[i];
-            ans[i] = running;
+    public boolean isAnagram(String s, String t) {
+        if (s.length() != t.length()) return false;
+        int[] freq = new int[26];
+        for (int i = 0; i < s.length(); i++) {
+            freq[s.charAt(i) - 'a']++;
+            freq[t.charAt(i) - 'a']--;
         }
-        return ans;
+        for (int count : freq) {
+            if (count != 0) return false;
+        }
+        return true;
     }
 }`,
     lineByLineExplanation: [
-      'Line 3: Allocate result array ans of size nums.length.',
-      'Line 4: Initialize running accumulator to 0.',
-      'Line 5-8: Single linear scan O(n) updating running sum safely within [0..n-1] bounds.',
+      'Line 3: Early mismatch guard on lengths.',
+      'Line 4-8: Count character frequencies with fixed 26-slot array in one O(n) pass.',
+      'Line 9-11: Verify zero residual imbalance across all 26 letters.',
     ],
     dryRun: [
-      'Input: nums = [1, 2, 3, 4]',
-      'i=0: running=1 -> ans=[1,0,0,0]',
-      'i=1: running=3 -> ans=[1,3,0,0]',
-      'i=2: running=6 -> ans=[1,3,6,0]',
-      'i=3: running=10 -> ans=[1,3,6,10]',
+      's = "anagram", t = "nagaram"',
+      'freq increments for s and decrements for t balance out to all zeroes -> returns true',
     ],
     timeComplexity: 'O(n)',
-    spaceComplexity: 'O(n) output / O(1) extra',
+    spaceComplexity: 'O(1) fixed 26 alphabet slots',
     commonMistakes: [
-      'Using <= nums.length instead of < nums.length causing ArrayIndexOutOfBoundsException.',
-      'Concatenating immutable Java Strings with += inside loops, degrading O(n) to O(n^2).',
-      'Forgetting Java integer overflow when reversing numbers or summing large ints.',
+      'Comparing Java Strings with `==` (reference identity) instead of `.equals()` (value equality).',
+      'Concatenating immutable Strings with `+=` inside loops causing O(n^2) time.',
+      'Using `<= arr.length` instead of `< arr.length` triggering ArrayIndexOutOfBoundsException.',
     ],
     interviewQuestions: [
-      'How do input constraints (n <= 10^3 vs n <= 10^5) reveal the required Big-O complexity?',
-      'Why is Merge Sort stable with guaranteed O(n log n) worst-case while Quick Sort is O(n^2) worst-case?',
+      'What is the difference between JDK, JRE, and JVM during Java compilation and execution?',
+      'Why is String immutable in Java, and when should you choose StringBuilder instead?',
     ],
     practiceProblems: [],
     quiz: [
       {
         id: 'q-p1-1',
-        question: 'If n <= 10^5 in an online assessment, which worst-case time complexity will usually trigger Time Limit Exceeded (TLE)?',
-        options: ['O(n)', 'O(n log n)', 'O(n^2)'],
-        correctIndex: 2,
-        explanation: 'At n = 10^5, n^2 = 10^10 operations, far exceeding typical ~10^8 ops/sec execution limits.',
+        question: 'Why does Java compare String contents using `.equals()` rather than `==`?',
+        options: [
+          '`==` compares object memory references while `.equals()` compares character sequences',
+          '`==` only works for StringBuilder',
+          '`.equals()` is always O(1) without checking characters',
+        ],
+        correctIndex: 0,
+        explanation: 'Strings created via `new` or operations may occupy distinct heap addresses even with identical text.',
       },
     ],
   },
   {
     phaseNumber: 2,
-    fixedSpan120: 12,
-    id: 'phase-2-arrays-hashing',
-    topic: 'Phase 2: Arrays, Hashing & Core Patterns',
-    slug: 'hash-table',
+    fixedSpan120: 15,
+    id: 'phase-2-arrays-patterns',
+    topic: 'Phase 2: Arrays and Problem-Solving Patterns',
+    slug: 'array',
     matchTags: ['array', 'hash table', 'prefix sum', 'two pointers', 'sliding window', 'matrix'],
-    prerequisites: ['Phase 1: Programming & DSA Foundations'],
+    prerequisites: ['Phase 1: Java Fundamentals'],
     extraWarmupProblems: [
       { title: 'Contains Duplicate', titleSlug: 'contains-duplicate', difficulty: 'Easy', url: 'https://leetcode.com/problems/contains-duplicate/' },
       { title: 'Two Sum', titleSlug: 'two-sum', difficulty: 'Easy', url: 'https://leetcode.com/problems/two-sum/' },
     ],
     introduction:
-      'Master the highest-frequency interview patterns: Prefix/Suffix arrays, Kadane’s algorithm, HashMap/HashSet O(1) lookup, Prefix Sum + HashMap, Two Pointers, Fixed/Variable Sliding Windows, and 2D Matrix sweeps.',
+      'Master asymptotic analysis (Big O/Omega/Theta) alongside high-leverage array patterns: Two Pointers (opposite & same direction), Prefix Sum & Prefix+HashMap, HashSet/HashMap internals (collisions, chaining, linear probing, load factor), Fixed/Variable/Advanced Sliding Window, Kadane’s Algorithm, and 2D Matrix sweeps.',
     beginnerExplanation:
-      'Almost every array/string optimization eliminates a repeated inner scan—either by caching seen elements in a HashMap, maintaining a running prefix sum, or sliding two monotonic pointers across the array.',
+      'Most array/string speedups eliminate a nested O(n^2) scan by caching seen values in a HashMap/HashSet, maintaining a cumulative prefix sum, or sliding two pointers monotonically.',
     realWorldExample:
-      'Detecting duplicate usernames in O(1) via HashSet, computing 7-day rolling averages via Sliding Window, and finding peak profit ranges via Kadane.',
+      'O(1) duplicate filtering with HashSet, rolling 7-day metric windows with Sliding Window, and peak contiguous gain detection via Kadane.',
     technicalExample:
-      'For Subarray Sum Equals K (including negatives), store prefixSum -> frequency in HashMap and add countMap.getOrDefault(runningSum - k, 0).',
+      'For Subarray Sum Equals K (including negatives), store `prefixSum -> count` in HashMap and accumulate `map.getOrDefault(sum - k, 0)`.',
     javaImplementation: `import java.util.*;
 
 class Solution {
@@ -136,120 +141,119 @@ class Solution {
     }
 }`,
     lineByLineExplanation: [
-      'Line 6: Seed prefixCount with (0 -> 1) so subarrays starting at index 0 count accurately.',
-      'Line 8-10: Update running sum, check how many earlier prefixes equal (sum - k), then record sum.',
+      'Line 6: Seed (0 -> 1) so subarrays starting at index 0 count accurately.',
+      'Line 8-10: Check previous prefix matches (sum - k) before recording current sum.',
     ],
     dryRun: [
       'nums = [1, 1, 1], k = 2 -> map = {0: 1}',
-      'num=1: sum=1, map.get(-1)=0, map={0:1, 1:1}',
-      'num=1: sum=2, map.get(0)=1 -> count=1, map={0:1, 1:1, 2:1}',
-      'num=1: sum=3, map.get(1)=1 -> count=2',
+      'num=1 -> sum=1, ans=0; num=1 -> sum=2, map[0]=1 -> ans=1; num=1 -> sum=3, map[1]=1 -> ans=2',
     ],
     timeComplexity: 'O(n) average',
     spaceComplexity: 'O(n)',
     commonMistakes: [
-      'Using variable-size Sliding Window when negative numbers break sum monotonicity (use Prefix Sum + HashMap instead).',
-      'Checking HashMap complement AFTER inserting the current element (causes self-pairing).',
-      'Initializing Kadane bestSum = 0 when all array numbers can be negative.',
+      'Using Variable Sliding Window when negative numbers break monotonicity (use Prefix Sum + HashMap).',
+      'Inserting current sum into HashMap before querying complement (counts empty zero-length match).',
+      'Initializing Kadane maxSum to 0 when all array elements are negative.',
     ],
     interviewQuestions: [
-      'Why does Sliding Window fail with negative numbers in sum == k, and how does Prefix Sum + HashMap solve it?',
-      'When do Two Pointers beat a HashMap in space complexity?',
+      'How do separate chaining and linear probing resolve HashMap bucket collisions?',
+      'When can Two Pointers replace a HashMap to drop auxiliary space from O(n) to O(1)?',
     ],
     practiceProblems: [],
     quiz: [
       {
         id: 'q-p2-1',
-        question: 'Why must prefixCount.put(0, 1) be called before looping in Subarray Sum Equals K?',
-        options: [
-          'So any prefix nums[0..i] summing directly to k finds (sum - k == 0) in the map',
-          'To avoid NullPointerException on empty arrays',
-          'Because HashMap keys start at 1 by default',
-        ],
+        question: 'If n <= 10^5, which worst-case time complexity generally fails with Time Limit Exceeded?',
+        options: ['O(n^2)', 'O(n log n)', 'O(n)'],
         correctIndex: 0,
-        explanation: 'Without (0 -> 1), valid subarrays starting at index 0 would be missed when sum == k.',
+        explanation: 'At n = 10^5, n^2 = 10^10 operations far exceeds typical ~10^8 operations per second.',
       },
     ],
   },
   {
     phaseNumber: 3,
-    fixedSpan120: 8,
-    id: 'phase-3-binary-search',
-    topic: 'Phase 3: Binary Search & Searching Patterns',
+    fixedSpan120: 10,
+    id: 'phase-3-searching-sorting',
+    topic: 'Phase 3: Searching and Sorting',
     slug: 'binary-search',
     matchTags: ['binary search', 'sorting'],
-    prerequisites: ['Phase 2: Arrays, Hashing & Core Patterns'],
+    prerequisites: ['Phase 2: Arrays and Problem-Solving Patterns'],
     introduction:
-      'Cut monotonic search spaces in half every step—covering lower/upper bounds, rotated sorted arrays, binary search on candidate answer spaces (Koko/Ship Packages), and dual-array median partitions.',
+      'Build mastery over Linear Search, Binary Search (iterative & recursive), lower/upper bounds, Binary Search on Answer, Rotated Sorted Arrays, Elementary Sorts (Bubble, Selection, Insertion), Merge Sort, Quick Sort partitioning, and Sorting Applications.',
     beginnerExplanation:
-      'Even when an array is NOT sorted, whenever a yes/no condition stays false then turns permanently true (`FFFTTTT`), Binary Search can pinpoint the exact boundary answer in O(log Range).',
+      'Binary Search works both on sorted arrays and whenever a yes/no condition stays false then permanently turns true (`FFFTTTT`). Knowing Merge Sort and Quick Sort lets you sort reliably and recognize O(n log n) vs O(n) sorting tricks.',
     realWorldExample:
-      'Using `git bisect` across 10,000 commits or choosing minimum server throughput needed to finish all jobs within D hours.',
+      'Pinpointing the exact offending commit with `git bisect`, sizing server capacity with Binary Search on Answer, and Java object sorting via TimSort (Merge + Insertion hybrid).',
     technicalExample:
-      'Binary Search on Answer: choose [lo, hi] bounds, compute mid safely as `lo + (hi - lo) / 2`, test greedy `canFinish(mid)`, and tighten bounds monotonically.',
+      'Use overflow-safe `int mid = lo + (hi - lo) / 2;` and verify monotonic halving on every branch.',
     javaImplementation: `class Solution {
     public int search(int[] nums, int target) {
         int lo = 0, hi = nums.length - 1;
         while (lo <= hi) {
             int mid = lo + (hi - lo) / 2;
             if (nums[mid] == target) return mid;
-            if (nums[mid] < target) lo = mid + 1;
-            else hi = mid - 1;
+            if (nums[mid] <= nums[hi]) {
+                if (target > nums[mid] && target <= nums[hi]) lo = mid + 1;
+                else hi = mid - 1;
+            } else {
+                if (target >= nums[lo] && target < nums[mid]) hi = mid - 1;
+                else lo = mid + 1;
+            }
         }
         return -1;
     }
 }`,
     lineByLineExplanation: [
-      'Line 3: Inclusive search interval [lo, hi].',
-      'Line 5: Overflow-safe mid computation avoiding (lo + hi) overflow.',
-      'Line 6-8: Halve search interval strictly to eliminate infinite loops.',
+      'Line 5: Overflow-safe midpoint calculation.',
+      'Line 7-13: Identify which half of the rotated array is sorted, then check whether target lies within it.',
     ],
     dryRun: [
-      'nums = [-1, 0, 3, 5, 9, 12], target = 9',
-      'lo=0, hi=5 -> mid=2 (3 < 9) -> lo=3',
-      'lo=3, hi=5 -> mid=4 (9 == 9) -> return 4',
+      'nums = [4,5,6,7,0,1,2], target = 0',
+      'lo=0, hi=6 -> mid=3 (7); left [4..7] sorted, 0 not inside -> lo=4',
+      'lo=4, hi=6 -> mid=5 (1); right [1..2] sorted, 0 not inside -> hi=4 -> mid=4 (0) -> return 4',
     ],
     timeComplexity: 'O(log n)',
     spaceComplexity: 'O(1)',
     commonMistakes: [
-      'Integer overflow in (lo + hi) / 2 when lo and hi are large.',
-      'Infinite loop when setting lo = mid with (lo + hi) / 2 rounding down.',
+      'Writing `(lo + hi) / 2` causing signed 32-bit overflow.',
+      'Comparing rotated bounds carelessly without strict `<=` / `>=` endpoint checks.',
+      'Forgetting randomized pivot selection in Quick Sort leading to O(n^2) on already sorted inputs.',
     ],
     interviewQuestions: [
-      'How do you decide search bounds [lo, hi] for Binary Search on Answer problems?',
-      'How do duplicate values in a rotated sorted array affect worst-case runtime?',
+      'How do lower bound and upper bound binary searches find first and last occurrence in O(log n)?',
+      'Why is Merge Sort stable with O(n log n) worst-case while Quick Sort is preferred when O(log n) in-place stack space matters?',
     ],
     practiceProblems: [],
     quiz: [
       {
         id: 'q-p3-1',
-        question: 'What invariant makes "Koko Eating Bananas" solvable via Binary Search on Answer?',
+        question: 'Which property enables Binary Search on Answer in Koko Eating Bananas?',
         options: [
-          'If eating speed k finishes within h hours, every speed > k also finishes (monotonic feasibility)',
-          'The piles array is already sorted',
-          'Hours h is always a power of 2',
+          'Monotonic feasibility: if speed k works in <= h hours, every speed > k also works',
+          'Input banana piles are already sorted ascending',
+          'Hours h must be a power of 2',
         ],
         correctIndex: 0,
-        explanation: 'Monotonicity guarantees all false answers precede all true answers, allowing O(log maxPile) binary search.',
+        explanation: 'Monotonic feasibility turns candidate answer space into `FFF...TTT`, letting Binary Search locate the minimum true speed.',
       },
     ],
   },
   {
     phaseNumber: 4,
-    fixedSpan120: 12,
-    id: 'phase-4-ll-stack-queue',
-    topic: 'Phase 4: Linked Lists, Stacks & Queues',
+    fixedSpan120: 15,
+    id: 'phase-4-recursion-linear-ds',
+    topic: 'Phase 4: Recursion and Linear Data Structures',
     slug: 'linked-list',
-    matchTags: ['linked list', 'stack', 'queue', 'monotonic stack'],
-    prerequisites: ['Phase 2: Arrays, Hashing & Core Patterns'],
+    matchTags: ['recursion', 'backtracking', 'linked list', 'stack', 'queue', 'monotonic stack'],
+    prerequisites: ['Phase 3: Searching and Sorting', 'Phase 1: Java Fundamentals'],
     introduction:
-      'Master pointer-based Linked Lists (singly, doubly, circular, Floyd cycles, LRU sentinel lists) alongside LIFO/Monotonic Stacks and FIFO/Monotonic Deques for O(n) next-greater and sliding-max queries.',
+      'Master recursive call stacks, subsequences, subsets & backtracking, Singly Linked Lists (traversal, reverse, middle, Floyd fast/slow cycle pointers, merge/delete nth), Stacks (array & ArrayDeque, Valid Parentheses, Min Stack, Monotonic Stack), and Queues/Deques/Circular Queues.',
     beginnerExplanation:
-      'Dummy nodes eliminate Linked List null-head bugs; Stacks remember unmatched/waiting elements until a closing/greater trigger pops them; Queues process items fairly in arrival order.',
+      'Recursion solves problems via base case + smaller call; Linked Lists connect heap nodes cleanly via dummy heads and fast/slow pointers; Stacks & Queues enforce LIFO/FIFO discipline for O(n) next-greater and streaming tasks.',
     realWorldExample:
-      'Doubly Linked List + HashMap LRU Cache, IDE bracket matching, undo stacks, and CPU task/packet queues.',
+      'Backtracking decision search, browser/IDE undo stacks, Floyd cycle guards in linked pipelines, and circular ring buffers.',
     technicalExample:
-      'Use `ArrayDeque<Integer>` to maintain a decreasing stack of indices for Daily Temperatures—popping indices once a warmer day arrives.',
+      'Maintain a decreasing Monotonic Stack (`ArrayDeque<Integer>`) of waiting indices so each element is pushed and popped at most once in O(n) total.',
     javaImplementation: `import java.util.*;
 
 class Solution {
@@ -267,8 +271,8 @@ class Solution {
     }
 }`,
     lineByLineExplanation: [
-      'Line 6: Use non-synchronized ArrayDeque instead of legacy Stack.',
-      'Line 8-11: Pop all cooler days solved by current temperature at index i.',
+      'Line 6: Use non-synchronized `ArrayDeque` instead of legacy `Stack`.',
+      'Line 8-11: Resolve all cooler indices defeated by current day i.',
       'Line 12: Push index i onto monotonic decreasing stack.',
     ],
     dryRun: [
@@ -278,112 +282,45 @@ class Solution {
     timeComplexity: 'O(n) amortized',
     spaceComplexity: 'O(n)',
     commonMistakes: [
-      'Dereferencing fast.next.next without verifying fast != null && fast.next != null.',
-      'Losing the tail reference during linked list reversal by forgetting nextTemp = curr.next.',
-      'Storing temperatures instead of indices in Monotonic Stack when distance is needed.',
+      'Calling `res.add(path)` instead of `res.add(new ArrayList<>(path))` during subset backtracking.',
+      'Advancing `fast.next.next` without checking `fast != null && fast.next != null`.',
+      'Storing values instead of indices in Monotonic Stack when distance between days is needed.',
     ],
     interviewQuestions: [
-      'Why does Floyd cycle entry detection work when resetting slow = head and advancing both 1 step?',
-      'Why is the inner while-loop inside Monotonic Stack still O(n) total?',
+      'Why does Floyd cycle entry detection work when resetting `slow = head` after meeting?',
+      'Why is the nested while loop inside Monotonic Stack O(n) rather than O(n^2)?',
     ],
     practiceProblems: [],
     quiz: [
       {
         id: 'q-p4-1',
-        question: 'Why prefer ArrayDeque over java.util.Stack in modern Java interviews?',
+        question: 'In a Circular Queue of capacity `k`, how do you advance the `rear` index cleanly?',
         options: [
-          'ArrayDeque is faster without legacy Vector synchronized locking overhead',
-          'java.util.Stack cannot store Integers',
-          'ArrayDeque uses O(1) total memory regardless of size',
+          '`rear = (rear + 1) % k`',
+          '`rear = rear + 1` forever',
+          '`rear = rear / k`',
         ],
         correctIndex: 0,
-        explanation: 'java.util.Stack extends synchronized Vector; ArrayDeque is the modern fast Deque/Stack implementation.',
+        explanation: 'Modulo arithmetic wraps index `k - 1` cleanly back to `0` in O(1) space.',
       },
     ],
   },
   {
     phaseNumber: 5,
-    fixedSpan120: 10,
-    id: 'phase-5-recursion-backtracking',
-    topic: 'Phase 5: Recursion & Backtracking',
-    slug: 'backtracking',
-    matchTags: ['recursion', 'backtracking'],
-    prerequisites: ['Phase 1: Programming & DSA Foundations', 'Phase 4: Linked Lists, Stacks & Queues'],
-    introduction:
-      'Visualize call stacks and recursion trees confidently, build include/exclude subsequence generators, and solve constrained combinatorial search (Permutations, Combination Sum, Word Search, N-Queens, Sudoku) using choose-explore-undo.',
-    beginnerExplanation:
-      'Recursion solves a big task by assuming the smaller task works plus a clean Base Case; Backtracking explores every branch of a decision tree, undoing each choice before trying the next branch.',
-    realWorldExample:
-      'Solving Sudoku constraints, generating regex/word combinations, and pathfinding in mazes.',
-    technicalExample:
-      'Add `nums[i]` to `path`, recurse with `i + 1` (or `i` for reuse), then remove last element from `path` so siblings start clean.',
-    javaImplementation: `import java.util.*;
-
-class Solution {
-    public List<List<Integer>> subsets(int[] nums) {
-        List<List<Integer>> res = new ArrayList<>();
-        backtrack(0, nums, new ArrayList<>(), res);
-        return res;
-    }
-
-    private void backtrack(int idx, int[] nums, List<Integer> path, List<List<Integer>> res) {
-        res.add(new ArrayList<>(path));
-        for (int i = idx; i < nums.length; i++) {
-            path.add(nums[i]);
-            backtrack(i + 1, nums, path, res);
-            path.remove(path.size() - 1);
-        }
-    }
-}`,
-    lineByLineExplanation: [
-      'Line 11: Snapshot `new ArrayList<>(path)` so subsequent removals do not erase saved subsets.',
-      'Line 12-15: Choose nums[i], explore forward, then undo choice (`remove(size - 1)`).',
-    ],
-    dryRun: [
-      'nums = [1, 2]',
-      'path=[] -> res=[[]]; push 1 -> res=[[],[1]]; push 2 -> res=[[],[1],[1,2]]; pop 2; pop 1; push 2 -> res=[[],[1],[1,2],[2]]',
-    ],
-    timeComplexity: 'O(n * 2^n)',
-    spaceComplexity: 'O(n) recursion call stack',
-    commonMistakes: [
-      'Writing res.add(path) instead of res.add(new ArrayList<>(path)), leaving empty references.',
-      'Omitting duplicate-skip sorting in Subsets II / Combination Sum II.',
-    ],
-    interviewQuestions: [
-      'Why does N-Queens check columns and diagonals in O(1) using boolean arrays?',
-      'What is the difference between start = i + 1 (Combinations) and used[] boolean array (Permutations)?',
-    ],
-    practiceProblems: [],
-    quiz: [
-      {
-        id: 'q-p5-1',
-        question: 'In Subsets II (input contains duplicates), what condition skips duplicate branches at the same recursion level?',
-        options: [
-          'Sort nums first, then skip when i > start && nums[i] == nums[i - 1]',
-          'Check nums[i] == nums[0] only',
-          'Never skip duplicates in loops',
-        ],
-        correctIndex: 0,
-        explanation: 'Sorting places duplicates adjacent; skipping i > start avoids re-starting an identical branch at the same depth.',
-      },
-    ],
-  },
-  {
-    phaseNumber: 6,
-    fixedSpan120: 14,
-    id: 'phase-6-trees-bst',
-    topic: 'Phase 6: Binary Trees & Binary Search Trees',
+    fixedSpan120: 15,
+    id: 'phase-5-trees-bst-heaps',
+    topic: 'Phase 5: Trees, BST and Heaps',
     slug: 'binary-tree',
-    matchTags: ['tree', 'binary tree', 'binary search tree', 'depth-first search', 'breadth-first search'],
-    prerequisites: ['Phase 5: Recursion & Backtracking', 'Phase 4: Linked Lists, Stacks & Queues'],
+    matchTags: ['tree', 'binary tree', 'binary search tree', 'heap (priority queue)', 'depth-first search', 'breadth-first search'],
+    prerequisites: ['Phase 4: Recursion and Linear Data Structures'],
     introduction:
-      'Master hierarchical tree structures: Recursive/Iterative Preorder, Inorder & Postorder DFS, Level-Order/Zigzag BFS, Height/Diameter/Max Path Sum, Tree Views, LCA, Serialization, and full BST search/insert/delete/validation.',
+      'Master Binary Trees (terminology, DFS preorder/inorder/postorder, BFS level-order, depth/invert/symmetry/diameter/balanced/LCA/right view), Binary Search Trees (search, insert, delete, validation, Kth smallest, BST LCA), and Heaps (array representation, heapify, Heap Sort, Java PriorityQueue, Top-K & Running Median).',
     beginnerExplanation:
-      'Every tree node sits above a smaller left tree and right tree. Ask left and right subtrees for their answers (DFS) or visit nodes floor-by-floor using a Queue (BFS).',
+      'Trees compute answers hierarchically by trusting left/right subtrees (DFS) or reading level-by-level (BFS); BSTs add sorted ordering; Heaps maintain the live min/max extreme in O(log n) using a PriorityQueue.',
     realWorldExample:
-      'Browser HTML DOM, file system folder trees, database B-Tree/BST indexes, and syntax parse trees.',
+      'File trees & HTML DOM, database BST indexes, OS task schedulers, and streaming Top-K / running median dashboards.',
     technicalExample:
-      'Validate BST using propagated `(Long.MIN_VALUE, Long.MAX_VALUE)` range bounds rather than just checking `left.val < root.val < right.val`.',
+      'Validate BST with 64-bit `(Long.MIN_VALUE, Long.MAX_VALUE)` range constraints and maintain a capped Min-Heap of size k for O(n log k) Top-K queries.',
     javaImplementation: `class Solution {
     public boolean isValidBST(TreeNode root) {
         return validate(root, Long.MIN_VALUE, Long.MAX_VALUE);
@@ -396,120 +333,120 @@ class Solution {
     }
 }`,
     lineByLineExplanation: [
-      'Line 3: Use 64-bit Long bounds so Integer.MIN_VALUE / MAX_VALUE node values validate safely.',
-      'Line 7: Empty subtree is a valid BST.',
-      'Line 8-9: Enforce strict range and tighten upper bound for left subtree, lower bound for right subtree.',
+      'Line 3: Pass 64-bit bounds so `Integer.MIN_VALUE` and `Integer.MAX_VALUE` nodes validate cleanly.',
+      'Line 7-9: Enforce strict ancestor range bounds across left and right subtrees.',
     ],
     dryRun: [
-      'Tree: 5 -> (1, 7 -> (6, 8))',
-      'validate(5, -INF, +INF): OK -> validate(1, -INF, 5) true, validate(7, 5, +INF) OK',
-      'If 7 had left child 4: validate(4, 5, 7) -> 4 <= 5 -> returns false!',
+      'Tree: 5 -> (1, 7 -> (6, 8)) validates cleanly; a node 4 under 7 fails `4 <= 5` immediately.',
     ],
     timeComplexity: 'O(n)',
-    spaceComplexity: 'O(h) height (O(log n) balanced, O(n) skewed)',
+    spaceComplexity: 'O(h) tree height recursion',
     commonMistakes: [
-      'Only comparing node against immediate left/right children instead of ancestor range bounds in BST validation.',
-      'Returning subtree height when solving Diameter or Max Path Sum without updating global best.',
+      'Validating only `left.val < node.val < right.val` instead of full ancestor `(min, max)` bounds.',
+      'Recomputing subtree height inside Diameter/Balanced checks causing O(n^2) instead of single-pass O(n).',
+      'Writing `(a, b) -> b - a` in PriorityQueue Comparator (risks int overflow; use `Integer.compare(b, a)`).',
     ],
     interviewQuestions: [
-      'How do you compute Diameter of Binary Tree in single O(n) pass rather than O(n^2)?',
-      'Why is Inorder traversal sorted ascending on every valid Binary Search Tree?',
+      'Why is building a heap bottom-up via heapify O(n) while n insertions take O(n log n)?',
+      'How do Two Heaps find a live stream median in O(log n) push / O(1) peek?',
+    ],
+    practiceProblems: [],
+    quiz: [
+      {
+        id: 'q-p5-1',
+        question: 'Which PriorityQueue setup keeps auxiliary space at O(k) when finding the Kth largest element?',
+        options: [
+          'A Min-Heap capped at size k (poll whenever size exceeds k)',
+          'A Max-Heap storing all n elements',
+          'Sorting the array after every new element arrives',
+        ],
+        correctIndex: 0,
+        explanation: 'Evicting the smallest element whenever size > k leaves the k largest elements with root == k-th largest.',
+      },
+    ],
+  },
+  {
+    phaseNumber: 6,
+    fixedSpan120: 13,
+    id: 'phase-6-advanced-patterns',
+    topic: 'Phase 6: Advanced Patterns',
+    slug: 'greedy',
+    matchTags: ['greedy', 'trie', 'bit manipulation', 'backtracking', 'monotonic stack'],
+    prerequisites: ['Phase 4: Recursion and Linear Data Structures', 'Phase 5: Trees, BST and Heaps'],
+    introduction:
+      'Master cross-cutting interview techniques: Greedy choice & Jump Game, Interval Scheduling (Merge/Insert/Non-overlapping/Meeting Rooms II), Monotonic Queue (Sliding Window Maximum), Tries (insert/search/wildcard DFS), Advanced Backtracking (N-Queens, Word Search, Palindrome Partitioning), and Bit Manipulation.',
+    beginnerExplanation:
+      'Greedy takes provably safe local optima; Monotonic Queues maintain rolling window maxima in O(1); Tries branch prefix-by-prefix in O(word length); and Bit masks pack flags and cancel pairs in O(1) space.',
+    realWorldExample:
+      'Autocomplete search bars (Trie), meeting calendar conflict consolidation (Intervals), streaming max telemetry (Monotonic Deque), and bitwise permissions.',
+    technicalExample:
+      'Sort intervals by earliest finish time for Non-overlapping Intervals, and keep a decreasing `ArrayDeque<Integer>` of indices for Sliding Window Maximum.',
+    javaImplementation: `import java.util.*;
+
+class Solution {
+    public int[][] merge(int[][] intervals) {
+        Arrays.sort(intervals, (a, b) -> Integer.compare(a[0], b[0]));
+        List<int[]> merged = new ArrayList<>();
+        for (int[] interval : intervals) {
+            if (merged.isEmpty() || merged.get(merged.size() - 1)[1] < interval[0]) {
+                merged.add(interval);
+            } else {
+                merged.get(merged.size() - 1)[1] =
+                    Math.max(merged.get(merged.size() - 1)[1], interval[1]);
+            }
+        }
+        return merged.toArray(new int[0][]);
+    }
+}`,
+    lineByLineExplanation: [
+      'Line 5: Sort by start coordinate safely.',
+      'Line 8-12: Start new interval when disjoint, or merge upper endpoint cleanly.',
+    ],
+    dryRun: [
+      '[[1,3],[2,6],[8,10]] -> [1,3] merges [2,6] -> [1,6], then [8,10] -> [[1,6],[8,10]]',
+    ],
+    timeComplexity: 'O(n log n)',
+    spaceComplexity: 'O(n)',
+    commonMistakes: [
+      'Sorting Non-overlapping Intervals by start time instead of earliest end time.',
+      'Omitting operator parentheses in Java bitwise conditions (`(n & 1) == 0`, not `n & 1 == 0`).',
+      'Skipping restoration (`board[r][c] = ch`) when backtracking on grids.',
+    ],
+    interviewQuestions: [
+      'How do you decide whether an optimization problem admits a Greedy strategy or requires DP?',
+      'Why are `r - c + n` and `r + c` sufficient to check both diagonals in O(1) during N-Queens?',
     ],
     practiceProblems: [],
     quiz: [
       {
         id: 'q-p6-1',
-        question: 'In Binary Tree Maximum Path Sum, why do we clamp `Math.max(0, dfs(child))` before adding a branch?',
+        question: 'In Sliding Window Maximum (#239), what order must indices inside the monotonic deque maintain?',
         options: [
-          'A negative subtree path lowers the total sum, so excluding that branch yields a better path',
-          'Tree nodes cannot hold negative numbers',
-          'It changes time complexity from O(n^2) to O(n)',
+          'Decreasing values from front to back so `peekFirst()` is always the current window max',
+          'Increasing values from front to back',
+          'Insertion chronological order only',
         ],
         correctIndex: 0,
-        explanation: 'Dropping negative branch contributions preserves optimality while keeping valid non-empty root paths.',
+        explanation: 'Evicting smaller back elements ensures the largest candidate always sits at the front until it leaves the window.',
       },
     ],
   },
   {
     phaseNumber: 7,
-    fixedSpan120: 8,
-    id: 'phase-7-heaps',
-    topic: 'Phase 7: Heaps & Priority Queues',
-    slug: 'heap-priority-queue',
-    matchTags: ['heap (priority queue)', 'heap'],
-    prerequisites: ['Phase 6: Binary Trees & Binary Search Trees'],
-    introduction:
-      'Use Min-Heaps, Max-Heaps, Java PriorityQueue comparators, capped Top-K heaps, Balanced Two Heaps (Running Median), K-Way sorted merging, and greedy task scheduling.',
-    beginnerExplanation:
-      'When you repeatedly need the current smallest or largest item from a dynamic stream, sorting the whole list every time is too slow—a Heap maintains the top extreme in O(log n) per update.',
-    realWorldExample:
-      'Hospital ER triage queues, live gaming leaderboards (Top 100), and OS CPU task schedulers.',
-    technicalExample:
-      'Maintain two balanced heaps (`maxHeap` for smaller half, `minHeap` for larger half) so median is always peek() or average of the two roots in O(1).',
-    javaImplementation: `import java.util.*;
-
-class Solution {
-    public int findKthLargest(int[] nums, int k) {
-        PriorityQueue<Integer> minHeap = new PriorityQueue<>();
-        for (int n : nums) {
-            minHeap.offer(n);
-            if (minHeap.size() > k) {
-                minHeap.poll();
-            }
-        }
-        return minHeap.peek();
-    }
-}`,
-    lineByLineExplanation: [
-      'Line 5: Java PriorityQueue is a Min-Heap by default.',
-      'Line 6-10: Keep only the k largest elements; smaller items automatically pop off.',
-      'Line 11: The root of the k-sized Min-Heap is the exact k-th largest element.',
-    ],
-    dryRun: [
-      'nums = [3, 2, 1, 5, 6, 4], k = 2',
-      'heap retains largest 2 -> [5, 6], root peek() = 5',
-    ],
-    timeComplexity: 'O(n log k)',
-    spaceComplexity: 'O(k)',
-    commonMistakes: [
-      'Using Max-Heap instead of Min-Heap of size k for Kth Largest (wastes O(n) heap space instead of O(k)).',
-      'Writing `(a, b) -> b - a` in Java Comparators which can integer-overflow on extreme negative/positive ints; use `Integer.compare(b, a)` cleanly.',
-    ],
-    interviewQuestions: [
-      'Why is building a heap bottom-up via heapify O(n) rather than O(n log n)?',
-      'How does Quickselect achieve O(n) average time vs Heap O(n log k)?',
-    ],
-    practiceProblems: [],
-    quiz: [
-      {
-        id: 'q-p7-1',
-        question: 'Which heap type keeps space at O(k) when finding the K largest elements in a huge stream?',
-        options: [
-          'A Min-Heap capped at size K (root holds the smallest of the top K)',
-          'A Max-Heap storing all N elements',
-          'A Queue sorted after every insertion',
-        ],
-        correctIndex: 0,
-        explanation: 'Evicting from the minimum root guarantees anything smaller than the current top-K leaves in O(log k).',
-      },
-    ],
-  },
-  {
-    phaseNumber: 8,
     fixedSpan120: 16,
-    id: 'phase-8-graphs',
-    topic: 'Phase 8: Graph Algorithms',
+    id: 'phase-7-graph-algorithms',
+    topic: 'Phase 7: Graph Algorithms',
     slug: 'graph',
     matchTags: ['graph', 'topological sort', 'union find', 'shortest path'],
-    prerequisites: ['Phase 6: Binary Trees & Binary Search Trees', 'Phase 7: Heaps & Priority Queues'],
+    prerequisites: ['Phase 5: Trees, BST and Heaps'],
     introduction:
-      'Master Graph modeling (Adjacency List/Matrix), BFS shortest hop, DFS connected components, Directed/Undirected cycle detection, Grid Multi-Source BFS, Bipartite coloring, Kahn Topological Sort, Dijkstra, Bellman-Ford, Floyd-Warshall, Union-Find (DSU), and Prim/Kruskal MST.',
+      'Master complete graph engineering in Java: vertices/edges/degrees, Adjacency Matrix & Adjacency List construction, BFS, recursive & iterative DFS, Grid Islands, Undirected & Directed cycle detection, Kahn & DFS Topological Sorting, Course Schedule, Bipartite graph coloring, Unweighted BFS Shortest Path, Dijkstra, Bellman-Ford, Disjoint Set Union (DSU), and Prim/Kruskal MST.',
     beginnerExplanation:
-      'Graphs extend trees by allowing arbitrary links and loops—always track `visited` (on enqueue for BFS, on entry for DFS) so cycles never loop infinitely.',
+      'Graphs generalize trees to arbitrary networks with cycles—mark nodes visited immediately on BFS enqueue, use 3 states for directed cycle detection, Topological Sort for DAG dependencies, PriorityQueue for Dijkstra, and DSU for dynamic components.',
     realWorldExample:
-      'Google Maps shortest-time routing (Dijkstra), npm dependency build ordering (Topological Sort), and social network clusters (Union-Find).',
+      'GPS navigation routing (Dijkstra), build dependency resolution (Kahn Topological Sort), flight cost caps (Bellman-Ford), and network fiber clustering (Kruskal + DSU).',
     technicalExample:
-      'Use Kahn BFS topological sort: enqueue nodes with indegree 0, decrement neighbors upon polling, and check `processed == numCourses` to detect cycles.',
+      'Run Kahn BFS topological ordering from `indegree == 0` nodes; a directed cycle exists whenever fewer than V vertices finish processing.',
     javaImplementation: `import java.util.*;
 
 class Solution {
@@ -537,56 +474,55 @@ class Solution {
     }
 }`,
     lineByLineExplanation: [
-      'Line 5-11: Build directed dependency graph and incoming degree count.',
-      'Line 12-15: Seed Queue with prerequisite-free courses (indegree == 0).',
-      'Line 17-24: Unlock dependent courses and verify zero cycles blocked remaining nodes.',
+      'Line 5-11: Build adjacency list and compute incoming prerequisite counts.',
+      'Line 12-15: Seed Queue with prerequisite-free nodes (`indegree == 0`).',
+      'Line 17-24: Peel dependencies layer-by-layer and verify `taken == numCourses`.',
     ],
     dryRun: [
-      'numCourses=2, prerequisites=[[1,0]] (0 -> 1)',
-      'q=[0] -> poll 0 (taken=1) -> indegree[1]=0 -> q=[1] -> poll 1 (taken=2) -> true',
+      'numCourses=2, prerequisites=[[1,0]] (0 -> 1): q=[0] -> poll 0, unlock 1 -> taken=2 -> returns true.',
     ],
     timeComplexity: 'O(V + E)',
     spaceComplexity: 'O(V + E)',
     commonMistakes: [
-      'Marking graph nodes visited on BFS pop instead of enqueue (duplicate work & TLE).',
-      'Applying Dijkstra to graphs containing negative edge weights.',
-      'Omitting 3-state recursion-stack tracking in directed DFS cycle detection.',
+      'Marking BFS vertices visited on poll instead of enqueue (causes duplicate visits and TLE).',
+      'Using 2-state visited flags instead of 3-state visiting/visited for Directed Graph Cycle Detection.',
+      'Running Dijkstra on negative edge weights instead of Bellman-Ford.',
     ],
     interviewQuestions: [
-      'When do you pick Dijkstra vs Bellman-Ford vs Unweighted BFS?',
-      'How do Path Compression + Union by Size give near-O(1) DSU amortized performance?',
+      'How do you choose between Unweighted BFS, Dijkstra, and Bellman-Ford for shortest path problems?',
+      'Why does Union-Find with Path Compression and Union by Rank run in amortized O(alpha(N)) time?',
     ],
     practiceProblems: [],
     quiz: [
       {
-        id: 'q-p8-1',
-        question: 'When should a neighbor be marked visited in standard Graph BFS to prevent redundant queueing?',
+        id: 'q-p7-1',
+        question: 'Why does a 2-state `visited[]` array fail for cycle detection in Directed Graphs?',
         options: [
-          'Immediately right when enqueuing it into the Queue',
-          'Right after popping it out of the Queue',
-          'Only after the entire level completes',
+          'Two directed paths converging on an already finished node in a DAG (`A->C`, `B->C`) would be mistaken for a cycle',
+          'Directed graphs cannot have self-loops',
+          'BFS uses O(V^2) space on directed graphs',
         ],
         correctIndex: 0,
-        explanation: 'Marking upon enqueue ensures multiple paths at the same distance never enqueue the same vertex repeatedly.',
+        explanation: 'A separate active-recursion state differentiates diamond DAG merges from true back-edge cycles.',
       },
     ],
   },
   {
-    phaseNumber: 9,
-    fixedSpan120: 16,
-    id: 'phase-9-dp',
-    topic: 'Phase 9: Dynamic Programming',
+    phaseNumber: 8,
+    fixedSpan120: 14,
+    id: 'phase-8-dynamic-programming',
+    topic: 'Phase 8: Dynamic Programming',
     slug: 'dynamic-programming',
     matchTags: ['dynamic programming', 'memoization'],
-    prerequisites: ['Phase 5: Recursion & Backtracking', 'Phase 2: Arrays, Hashing & Core Patterns'],
+    prerequisites: ['Phase 4: Recursion and Linear Data Structures', 'Phase 7: Graph Algorithms'],
     introduction:
-      'Turn exponential brute-force recursion into polynomial solutions across 1D DP, House Robber, 2D Grid DP, 0/1 & Unbounded Knapsack, LIS, LCS/Edit Distance, Interval DP, Stock Finite-State DP, Tree DP, and 1D space compression.',
+      'Transition from exponential recursion to Memoization, Bottom-Up Tabulation, and O(1)/1D Space Optimization across House Robber I & II, Grid DP (Unique Paths, Min Path Sum, Triangle, Falling Path), 0/1 Knapsack & Subset Sum, Partition/Target Sum, Coin Change I & II, LCS, LIS, Edit Distance, and String DP.',
     beginnerExplanation:
-      'If a recursive tree solves the exact same subproblem twice, store its answer in a table (`memo` or `dp[]`) once so every state is computed only once.',
+      'Whenever recursive subproblems overlap and optimal choices build from smaller sub-answers, save each solved state once (`memo` or `dp[]`) so runtime drops from exponential to polynomial.',
     realWorldExample:
-      'Spell-checker minimum edit distance, text diff tools (LCS), and optimal resource allocation under budget.',
+      'Git line diffs (LCS), spell-check suggestion costs (Edit Distance), and resource/budget allocation (Knapsack).',
     technicalExample:
-      'Unbounded Knapsack (Coin Change): `dp[a] = min(dp[a], 1 + dp[a - coin])` looping capacities forward so coins can be reused.',
+      'Distinguish 0/1 Knapsack (loop capacity W down to weight to forbid reuse) from Unbounded Knapsack / Coin Change (loop capacity forward to allow reuse).',
     javaImplementation: `import java.util.*;
 
 class Solution {
@@ -605,120 +541,55 @@ class Solution {
     }
 }`,
     lineByLineExplanation: [
-      'Line 5-7: Sentinel amount + 1 avoids Integer.MAX_VALUE + 1 overflow; base case dp[0] = 0.',
-      'Line 8-12: Transition across all sub-amounts from 1..amount using any valid coin <= a.',
-      'Line 14: If unreachable, return -1.',
+      'Line 5-7: Sentinel `amount + 1` avoids `Integer.MAX_VALUE + 1` overflow; `dp[0] = 0`.',
+      'Line 8-12: Compute optimal coin count bottom-up for every amount `1..amount`.',
+      'Line 14: Return `-1` if sentinel stayed untouched.',
     ],
     dryRun: [
-      'coins=[1,2,5], amount=4',
-      'dp=[0,5,5,5,5] -> dp[1]=1, dp[2]=1, dp[3]=2, dp[4]=2',
+      'coins=[1,2,5], amount=4 -> dp=[0,1,1,2,2] -> returns 2',
     ],
     timeComplexity: 'O(amount * coins.length)',
     spaceComplexity: 'O(amount)',
     commonMistakes: [
-      'Confusing 0/1 Knapsack (loop capacity backwards) vs Unbounded Knapsack (loop capacity forwards).',
-      'Initializing sentinel to Integer.MAX_VALUE then adding 1 (causes negative overflow!).',
+      'Looping 1D 0/1 Knapsack capacity forwards instead of backwards (accidentally allows infinite item reuse).',
+      'Using `Integer.MAX_VALUE` as DP sentinel and adding `+ 1` causing signed integer wraparound.',
+      'Misaligning 1-indexed `dp[i][j]` string indices (`s1.charAt(i - 1) == s2.charAt(j - 1)`).',
     ],
     interviewQuestions: [
-      'Why does the 1D 0/1 Knapsack loop iterate capacity from target down to weight?',
-      'How does Longest Increasing Subsequence drop from O(n^2) to O(n log n) using Patience Sorting?',
+      'Explain how to move systematically from Recursion -> Memoization -> Tabulation -> Space Optimization.',
+      'How does Longest Increasing Subsequence optimize from O(n^2) DP to O(n log n) with Binary Search?',
     ],
     practiceProblems: [],
     quiz: [
       {
-        id: 'q-p9-1',
-        question: 'In 1D space-optimized 0/1 Knapsack, why must the inner weight loop run from W down to wt[i]?',
+        id: 'q-p8-1',
+        question: 'When space-optimizing 0/1 Knapsack to a single `dp[W]` array, why iterate `w` downward from `W` to `wt[i]`?',
         options: [
-          'So dp[w - wt[i]] still reflects the previous row rather than reusing the same item multiple times',
-          'Java loops run faster backwards',
-          'To skip items with positive weight',
+          'So `dp[w - wt[i]]` still reads the previous item row rather than reusing the current item multiple times',
+          'Java loops cannot increment over arrays',
+          'It reduces time complexity to O(1)',
         ],
         correctIndex: 0,
-        explanation: 'Updating backwards ensures each item contributes at most once per row transition.',
+        explanation: 'Reverse capacity sweeps prevent same-row updates from cascading within the current item iteration.',
       },
     ],
   },
   {
-    phaseNumber: 10,
-    fixedSpan120: 8,
-    id: 'phase-10-greedy-trie-bits',
-    topic: 'Phase 10: Greedy, Tries & Bit Manipulation',
-    slug: 'greedy',
-    matchTags: ['greedy', 'trie', 'bit manipulation'],
-    prerequisites: ['Phase 9: Dynamic Programming', 'Phase 8: Graph Algorithms'],
-    introduction:
-      'Prove greedy local choices and interval scheduling invariants cleanly, master bitwise masks & XOR algebra, and implement Prefix Tries (`TrieNode[26]`, wildcards, Word Search II, Maximum XOR Trie) plus Sweep Line ideas.',
-    beginnerExplanation:
-      'Greedy takes the locally optimal choice when a mathematical proof guarantees no regret; Tries organize strings character-by-character so prefix lookups take O(word length) regardless of dictionary size.',
-    realWorldExample:
-      'Autocomplete search bars (Trie), calendar meeting room conflict scheduling (Intervals), and hardware flags/permissions (Bit Manipulation).',
-    technicalExample:
-      'Merge overlapping sorted intervals: keep extending `last[1] = Math.max(last[1], curr[1])` while `curr[0] <= last[1]`.',
-    javaImplementation: `import java.util.*;
-
-class Solution {
-    public int[][] merge(int[][] intervals) {
-        Arrays.sort(intervals, (a, b) -> Integer.compare(a[0], b[0]));
-        List<int[]> merged = new ArrayList<>();
-        for (int[] interval : intervals) {
-            if (merged.isEmpty() || merged.get(merged.size() - 1)[1] < interval[0]) {
-                merged.add(interval);
-            } else {
-                merged.get(merged.size() - 1)[1] =
-                    Math.max(merged.get(merged.size() - 1)[1], interval[1]);
-            }
-        }
-        return merged.toArray(new int[0][]);
-    }
-}`,
-    lineByLineExplanation: [
-      'Line 5: Sort by interval start using safe Integer.compare.',
-      'Line 8-12: Append non-overlapping interval or extend previous merged end.',
-    ],
-    dryRun: [
-      '[[1,3],[2,6],[8,10]] -> [1,3] overlaps [2,6] -> [1,6]; [8,10] disjoint -> [[1,6],[8,10]]',
-    ],
-    timeComplexity: 'O(n log n)',
-    spaceComplexity: 'O(n)',
-    commonMistakes: [
-      'Sorting Non-overlapping Intervals by start time instead of earliest finish time.',
-      'Forgetting operator precedence around bitwise `&` (`(n & 1) == 0`, not `n & 1 == 0`).',
-    ],
-    interviewQuestions: [
-      'How do you know when an optimization problem requires DP instead of a Greedy choice?',
-      'Why does Word Search II with a Trie outperform running backtracking per word?',
-    ],
-    practiceProblems: [],
-    quiz: [
-      {
-        id: 'q-p10-1',
-        question: 'In Interval Scheduling / Non-overlapping Intervals, why sort by earliest END time?',
-        options: [
-          'Leaving as much remaining timeline free afterward maximizes room for future non-overlapping intervals',
-          'Start time never matters in any interval problem',
-          'Sorting by end time eliminates sorting time complexity',
-        ],
-        correctIndex: 0,
-        explanation: 'Exchange argument proves finishing earliest always leaves at least as much room as any alternative choice.',
-      },
-    ],
-  },
-  {
-    phaseNumber: 11,
-    fixedSpan120: 6,
-    id: 'phase-11-placement-mastery',
-    topic: 'Phase 11: Placement & Interview Mastery',
+    phaseNumber: 9,
+    fixedSpan120: 12,
+    id: 'phase-9-placement-interview-prep',
+    topic: 'Phase 9: Placement and Interview Preparation',
     slug: 'dynamic-programming',
-    matchTags: ['array', 'hash table', 'binary search', 'graph', 'dynamic programming'],
-    prerequisites: ['Phase 9: Dynamic Programming', 'Phase 10: Greedy, Tries & Bit Manipulation'],
+    matchTags: ['array', 'hash table', 'binary search', 'graph', 'dynamic programming', 'greedy', 'tree'],
+    prerequisites: ['Phase 7: Graph Algorithms', 'Phase 8: Dynamic Programming'],
     introduction:
-      'Execute realistic timed mock interviews across Arrays/Hashing, Linear Structures/Binary Search, Trees/Heaps/Graphs, DP/Greedy, a 90-minute OA simulation, and the Final Comprehensive Technical Interview.',
+      'Execute comprehensive topic revision across all 8 prior phases, timed coding drills, 90-minute (2 problems) & 120-minute (3 problems) company OA simulations, explanation & complexity live drills, topic-mixed mock interviews, and the Final Placement Simulation (coding test, DSA interview, Java fundamentals, project explanation, and HR questions).',
     beginnerExplanation:
-      'In real 10–20 LPA interviews, nobody names the topic upfront—you must recognize the pattern from clues, explain brute force cleanly, optimize with Java, handle edge cases, and prove complexity under time pressure.',
+      'Real placements test pattern recognition without topic labels, brute-to-optimal communication, clean bug-free Java under a clock, Core Java/OOP depth, and clear project/HR storytelling.',
     realWorldExample:
-      '90-minute campus/product Online Assessments and 45-minute live technical whiteboarding rounds.',
+      'Company 90/120-minute Online Assessments, 45-minute technical coding interviews, and final HR + project rounds.',
     technicalExample:
-      'Combine Two Pointers / Stack invariants (e.g., Trapping Rain Water O(n) / O(1)) while articulating Brute -> Prefix Arrays -> Optimal O(1) space trade-offs aloud.',
+      'Recognize invariant patterns immediately (e.g., Trapping Rain Water upgrading O(n) prefix arrays to O(1) Two Pointers) while narrating constraints, edge cases, and Big-O aloud.',
     javaImplementation: `class Solution {
     public int trap(int[] height) {
         int l = 0, r = height.length - 1;
@@ -738,34 +609,35 @@ class Solution {
     }
 }`,
     lineByLineExplanation: [
-      'Line 3-4: Converge two pointers inward tracking leftMax and rightMax.',
-      'Line 6-13: Process whichever side has the shorter boundary, since shorter side strictly bounds trapped water.',
+      'Line 3-4: Converge left/right pointers while tracking boundary maxima.',
+      'Line 6-13: Water trapped at the shorter side depends strictly on its own side boundary maximum.',
     ],
     dryRun: [
-      'height=[0,1,0,2]: l=0 (0)->l=1 (1)->l=2 (0, leftMax=1 -> water+=1)',
+      'height=[0,1,0,2]: l=0->l=1 (max=1)->l=2 (0, add 1)->l=3 -> stops with water=1',
     ],
     timeComplexity: 'O(n)',
     spaceComplexity: 'O(1)',
     commonMistakes: [
-      'Jumping into coding without checking constraints (e.g., n <= 10^5, empty input, integer overflow).',
-      'Staying silent instead of narrating invariants and dry-running sample inputs.',
+      'Coding right away without clarifying input bounds (`n <= 10^5`), negatives, duplicates, or empty cases.',
+      'Going silent while thinking instead of walking through brute force -> bottleneck -> optimal.',
+      'Skipping dry-run edge-case verification before saying "I am done".',
     ],
     interviewQuestions: [
-      'Given an unfamiliar problem with n <= 10^5, how do you systematically narrow down the 20 core DSA patterns?',
-      'Walk through upgrading Trapping Rain Water from O(n) space prefix arrays to O(1) space two pointers.',
+      'Walk through an end-to-end project you built: architecture choices, hardest bug solved, and measurable impact.',
+      'When presented with an unseen problem where `n <= 10^5`, how do you deduce the right DSA pattern quickly?',
     ],
     practiceProblems: [],
     quiz: [
       {
-        id: 'q-p11-1',
-        question: 'In a live coding interview, what is the strongest sequence after hearing the problem statement?',
+        id: 'q-p9-1',
+        question: 'What sequence earns the highest technical interview rubric score after hearing a new problem?',
         options: [
-          'Clarify constraints & examples -> Explain Brute Force & bottleneck -> Propose Optimal Pattern -> Dry run -> Code & test edge cases',
-          'Start typing the first optimal code line silently without examples',
-          'Ask the interviewer which data structure to import first',
+          'Clarify constraints & examples -> Propose Brute Force & complexity -> Present Optimal Pattern -> Dry Run -> Write & test clean Java',
+          'Start typing optimal code silently from line 1',
+          'Ask the interviewer which Collection class to import',
         ],
         correctIndex: 0,
-        explanation: 'Clear communication, brute-force baseline, and structured dry runs before coding score highest on problem-solving rubrics.',
+        explanation: 'Structured communication, trade-off analysis, and verified dry runs prove engineering maturity alongside coding skill.',
       },
     ],
   },
@@ -877,7 +749,7 @@ function buildDayStudyPrompt(params: {
     .join('\n');
 
   const dayCode = String(day).padStart(3, '0');
-  const isMockInterview = lesson.id === 'phase-11-placement-mastery';
+  const isMockInterview = lesson.id === 'phase-9-placement-interview-prep';
   const isAssessmentDay = phase === 'Revision & Quiz';
   const sessionModeHeader = isMockInterview
     ? `SESSION MODE: ANTIGRAVITY EDITION — LIVE TECHNICAL INTERVIEW SIMULATOR (Brute force -> optimal reasoning, edge cases, complexity & clean Java code)`
@@ -1073,7 +945,10 @@ function buildMasterRoadmapPrompt(params: {
     `## 5. PERMANENT 20-PATTERN RECOGNITION REFERENCE`,
     TWENTY_PATTERN_REFERENCE,
     ``,
-    `## 6. INTERACTION & GENERATOR COMMANDS`,
+    `## 6. END GOAL BY DAY ${durationDays}`,
+    END_GOAL_OUTCOMES.map((g) => `- ${g}`).join('\n'),
+    ``,
+    `## 7. INTERACTION & GENERATOR COMMANDS`,
     `- \`Today's Lesson\` / \`Continue Learning\`: Open exact current day or resume from last saved checkpoint.`,
     `- \`NEXT DAY\` / \`REGENERATE\` / \`MORE DETAILS\`: Generate the next day's standalone teaching prompt (one day at a time), rewrite with deeper clarity, or expand sections.`,
     `- \`SHOW ROADMAP\` / \`SHOW PROGRESS\` / \`My Progress\`: Show canonical ${durationDays}-day roadmap, completed days, scores, solved problems, and weak topics.`,
@@ -1090,8 +965,8 @@ function selectCompressedPhaseDays(
 ): FixedCurriculumDay[] {
   if (targetCount >= phaseDays.length) return phaseDays;
   if (targetCount <= 1) {
-    const finalInterview = phaseDays.find((d) => d.title === 'FINAL DSA INTERVIEW');
-    return [finalInterview ?? phaseDays[0]];
+    const finalInterview = phaseDays.find((d) => d.title === 'Final Placement Simulation');
+    return [finalInterview ?? phaseDays[phaseDays.length - 1]];
   }
   const selectedIndices = new Set<number>([0, phaseDays.length - 1]);
   for (let i = 1; i < targetCount - 1; i++) {
@@ -1314,7 +1189,7 @@ export function buildAdaptiveRoadmap(params: {
   }
 
   const cacheKey = hashPromptKey(
-    `roadmap-v16:${params.durationDays}`,
+    `roadmap-v17:${params.durationDays}`,
     `${strugglingTopics.join(',')}:${Array.from(solvedKeys).sort().join(',')}:${Math.round(
       report.overallMasteryScore
     )}`
@@ -1399,10 +1274,10 @@ export function buildAdaptiveRoadmap(params: {
 
   const adaptiveSummary =
     strugglingTopics.length > 0
-      ? `Fixed 11-Phase ${totalDays}-Day Java DSA Placement Mastery Roadmap (₹10–20 LPA Track) with extra practice reinforcement on: ${strugglingTopics
+      ? `Fixed 9-Phase ${totalDays}-Day Java DSA Roadmap with extra practice reinforcement on: ${strugglingTopics
           .slice(0, 3)
           .join(', ')}.`
-      : `Fixed 11-Phase ${totalDays}-Day Java DSA Placement Mastery Roadmap progressing systematically from Day 1 Foundations to Day ${totalDays} Final DSA Interview.`;
+      : `Fixed 9-Phase ${totalDays}-Day Java DSA Roadmap progressing systematically from Day 1 Java Fundamentals to Day ${totalDays} Final Placement Simulation.`;
 
   const masterPrompt = buildMasterRoadmapPrompt({
     durationDays: totalDays,

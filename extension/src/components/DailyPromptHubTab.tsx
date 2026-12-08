@@ -109,7 +109,8 @@ export function DailyPromptHubTab({
       Boolean(roadmap.masterPrompt?.includes('ANTIGRAVITY EDITION')) &&
       Boolean(roadmap.dailyMap[0]?.studyPrompt?.includes('12. END-OF-DAY REPORT AND COMPLETION GATE')) &&
       (roadmap.dailyMap[0]?.problems?.length ?? 0) >= 2 &&
-      roadmap.lessons.some((l) => l.id === 'phase-1-foundations')
+      roadmap.lessons.length === 9 &&
+      roadmap.lessons.some((l) => l.id === 'phase-1-java-fundamentals')
     ) {
       return { [roadmap.durationDays]: roadmap };
     }
@@ -146,7 +147,8 @@ export function DailyPromptHubTab({
       Boolean(roadmap.masterPrompt?.includes('ANTIGRAVITY EDITION')) &&
       Boolean(roadmap.dailyMap[0]?.studyPrompt?.includes('12. END-OF-DAY REPORT AND COMPLETION GATE')) &&
       (roadmap.dailyMap[0]?.problems?.length ?? 0) >= 2 &&
-      roadmap.lessons.some((l) => l.id === 'phase-1-foundations')
+      roadmap.lessons.length === 9 &&
+      roadmap.lessons.some((l) => l.id === 'phase-1-java-fundamentals')
     ) {
       setPlansByDuration((prev) => ({ ...prev, [roadmap.durationDays]: roadmap }));
     }

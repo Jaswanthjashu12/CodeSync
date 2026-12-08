@@ -191,16 +191,16 @@ export function LearningRoadmapTab({
     }
   }, [duration, onUpdated, progress, roadmap?.durationDays]);
 
-  // Automatically upgrade any previously cached roadmap to the Fixed 11-Phase 120-Day Java Placement Mastery format
+  // Automatically upgrade any previously cached roadmap to the Fixed 9-Phase 120-Day Java DSA Roadmap
   useEffect(() => {
     const lessons = roadmap?.lessons ?? [];
-    const hasFixed11Phases =
-      lessons.length === 11 &&
-      lessons[0]?.id === 'phase-1-foundations' &&
-      lessons[10]?.id === 'phase-11-placement-mastery';
+    const hasFixed9Phases =
+      lessons.length === 9 &&
+      lessons[0]?.id === 'phase-1-java-fundamentals' &&
+      lessons[8]?.id === 'phase-9-placement-interview-prep';
     const needsUpgrade =
       roadmap &&
-      (!hasFixed11Phases ||
+      (!hasFixed9Phases ||
         !Array.isArray(roadmap.dailyMap) ||
         roadmap.dailyMap.length === 0 ||
         !roadmap.masterPrompt?.includes('ANTIGRAVITY EDITION') ||
