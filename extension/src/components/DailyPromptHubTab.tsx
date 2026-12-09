@@ -106,9 +106,9 @@ export function DailyPromptHubTab({
       roadmap &&
       Array.isArray(roadmap.dailyMap) &&
       roadmap.dailyMap.length === roadmap.durationDays &&
-      Boolean(roadmap.masterPrompt?.includes('JAVA DSA PLACEMENT TRAINING PROGRAM')) &&
-      Boolean(roadmap.dailyMap[0]?.studyPrompt?.includes('Topic-Matched 7-Session Mentor Prompt')) &&
-      Boolean(roadmap.dailyMap[0]?.studyPrompt?.includes(`${roadmap.durationDays}-Day Java DSA Master Prompts`)) &&
+      Boolean(roadmap.masterPrompt?.includes('MASTER MENTOR – BEGINNER TO EXPERT')) &&
+      Boolean(roadmap.dailyMap[0]?.studyPrompt?.includes('MASTER MENTOR – BEGINNER TO EXPERT')) &&
+      Boolean(roadmap.dailyMap[0]?.studyPrompt?.includes(`Day 1 of ${roadmap.durationDays}`)) &&
       (roadmap.dailyMap[0]?.problems?.length ?? 0) >= 2 &&
       roadmap.lessons.length === 9 &&
       roadmap.lessons.some((l) => l.id === 'phase-1-java-fundamentals')
@@ -145,9 +145,9 @@ export function DailyPromptHubTab({
       roadmap &&
       Array.isArray(roadmap.dailyMap) &&
       roadmap.dailyMap.length === roadmap.durationDays &&
-      Boolean(roadmap.masterPrompt?.includes('JAVA DSA PLACEMENT TRAINING PROGRAM')) &&
-      Boolean(roadmap.dailyMap[0]?.studyPrompt?.includes('Topic-Matched 7-Session Mentor Prompt')) &&
-      Boolean(roadmap.dailyMap[0]?.studyPrompt?.includes(`${roadmap.durationDays}-Day Java DSA Master Prompts`)) &&
+      Boolean(roadmap.masterPrompt?.includes('MASTER MENTOR – BEGINNER TO EXPERT')) &&
+      Boolean(roadmap.dailyMap[0]?.studyPrompt?.includes('MASTER MENTOR – BEGINNER TO EXPERT')) &&
+      Boolean(roadmap.dailyMap[0]?.studyPrompt?.includes(`Day 1 of ${roadmap.durationDays}`)) &&
       (roadmap.dailyMap[0]?.problems?.length ?? 0) >= 2 &&
       roadmap.lessons.length === 9 &&
       roadmap.lessons.some((l) => l.id === 'phase-1-java-fundamentals')

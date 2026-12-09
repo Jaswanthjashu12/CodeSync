@@ -35,12 +35,11 @@ test('buildAdaptiveRoadmap follows fixed 9-phase 120-day curriculum and reinforc
     assert.equal(roadmap.lessons[8].id, 'phase-9-placement-interview-prep');
     assert.equal(roadmap.dailyMap.length, duration);
     assert.ok((roadmap.masterPrompt?.length ?? 0) > 1000);
-    assert.ok(roadmap.masterPrompt?.includes(`${duration}-DAY JAVA DSA PLACEMENT TRAINING PROGRAM`));
-    assert.ok(roadmap.masterPrompt?.includes('MANDATORY 7-SESSION DAILY STUDY SCHEDULE'));
-    assert.ok(roadmap.masterPrompt?.includes('END GOAL BY DAY'));
-    assert.ok(roadmap.masterPrompt?.includes('START DAY'));
-    assert.ok(roadmap.masterPrompt?.includes('MOCK INTERVIEW'));
-    assert.ok(roadmap.masterPrompt?.includes('4 conceptual, 3 Java/code-output, 2 complexity/problem-solving, 1 interview-oriented'));
+    assert.ok(roadmap.masterPrompt?.includes(`# ACT AS MY PERSONAL ${duration}-DAY JAVA DSA MASTER MENTOR – BEGINNER TO EXPERT`));
+    assert.ok(roadmap.masterPrompt?.includes('TEACHING RULES'));
+    assert.ok(roadmap.masterPrompt?.includes('FINAL GOAL BY DAY'));
+    assert.ok(roadmap.masterPrompt?.includes('DONE'));
+    assert.ok(roadmap.masterPrompt?.includes('DAILY LEARNING FORMAT'));
     assert.ok(roadmap.masterPrompt?.includes('Parallel CS Fundamentals'));
     assert.equal(roadmap.dailyMap[0].day, 1);
     assert.ok(roadmap.dailyMap[0].subTopic.includes('Java'));
@@ -53,25 +52,25 @@ test('buildAdaptiveRoadmap follows fixed 9-phase 120-day curriculum and reinforc
     assert.ok(roadmap.dailyMap[0].whatToStudy.length >= 2);
     assert.equal(roadmap.dailyMap[0].dailyPlan.length, 7);
     assert.ok(roadmap.dailyMap[0].resources.length >= 3);
-    assert.ok((roadmap.dailyMap[0].studyPrompt?.length ?? 0) > 1500);
+    assert.ok((roadmap.dailyMap[0].studyPrompt?.length ?? 0) > 1200);
     assert.ok(
       roadmap.dailyMap[0].studyPrompt?.includes(
-        `${duration}-Day Java DSA Master Prompts | Placement Training Edition`
+        `MASTER MENTOR – BEGINNER TO EXPERT`
       )
     );
+    assert.ok(roadmap.dailyMap[0].studyPrompt?.includes(`Day 1 of ${duration}`));
     const uniqueTrackPrimaries = new Set(
       roadmap.dailyMap.map((d) => d.problems[0]?.titleSlug).filter(Boolean)
     );
     assert.equal(uniqueTrackPrimaries.size, duration);
-    assert.ok(roadmap.dailyMap[0].studyPrompt?.includes('1. LEARNING OBJECTIVES & PREREQUISITES'));
-    assert.ok(roadmap.dailyMap[0].studyPrompt?.includes('2. AI MENTOR BEHAVIOR & INTERACTIVE COMMANDS'));
-    assert.ok(roadmap.dailyMap[0].studyPrompt?.includes('Session 1: Concept Learning — 20 Minutes'));
-    assert.ok(roadmap.dailyMap[0].studyPrompt?.includes('Session 4: Guided Problem Solving — 25 Minutes'));
-    assert.ok(roadmap.dailyMap[0].studyPrompt?.includes('Session 5: Independent Coding Practice — 30 Minutes'));
-    assert.ok(roadmap.dailyMap[0].studyPrompt?.includes('Session 6: Daily Quiz — 10 Minutes'));
-    assert.ok(roadmap.dailyMap[0].studyPrompt?.includes('Session 7: Revision and Daily Assessment — 5 Minutes'));
-    assert.ok(roadmap.dailyMap[0].studyPrompt?.includes('START NOW'));
-    assert.ok(roadmap.dailyMap[roadmap.dailyMap.length - 1].studyPrompt?.includes('FINAL DAY PLACEMENT READINESS REPORT'));
+    assert.ok(roadmap.dailyMap[0].studyPrompt?.includes('## 1. MY CURRENT LEVEL'));
+    assert.ok(roadmap.dailyMap[0].studyPrompt?.includes('## 2. TEACHING RULES'));
+    assert.ok(roadmap.dailyMap[0].studyPrompt?.includes("## 3. TODAY'S LEARNING ROADMAP"));
+    assert.ok(roadmap.dailyMap[0].studyPrompt?.includes('## 4. SESSION LEARNING FORMAT'));
+    assert.ok(roadmap.dailyMap[0].studyPrompt?.includes('## 5. FINAL GOAL FOR DAY 1'));
+    assert.ok(roadmap.dailyMap[0].studyPrompt?.includes('## START INSTRUCTION'));
+    assert.ok(roadmap.dailyMap[0].studyPrompt?.includes('say "DONE"'));
+    assert.ok(roadmap.dailyMap[roadmap.dailyMap.length - 1].studyPrompt?.includes('Final Placement Readiness Report'));
     assert.ok((roadmap.dailyMap[0].moduleProblems?.length ?? 0) >= 8);
     assert.ok(roadmap.dailyMap[0].detailedExplanation.includes('Session 1 — Concept Learning'));
     assert.notEqual(
@@ -129,7 +128,7 @@ test('all 120 daily mentor prompts exist in order with 7-session schedule, CS fu
 
   roadmap.dailyMap.forEach((task, index) => {
     const expectedDay = index + 1;
-    const expectedHeader = `DAY ${String(expectedDay).padStart(3, '0')} —`;
+    const expectedHeader = `# ACT AS MY PERSONAL JAVA`;
     assert.equal(task.day, expectedDay, `Expected day ${expectedDay}`);
     assert.ok(task.subTopic.trim().length > 0, `Day ${expectedDay} subTopic populated`);
     assert.ok(task.focusTitle.trim().length > 0, `Day ${expectedDay} focusTitle populated`);
@@ -138,10 +137,10 @@ test('all 120 daily mentor prompts exist in order with 7-session schedule, CS fu
     assert.ok(task.detailedExplanation.trim().length > 0, `Day ${expectedDay} detailedExplanation populated`);
     assert.ok((task.studyPrompt?.trim().length ?? 0) > 1000, `Day ${expectedDay} studyPrompt populated`);
     assert.ok(task.studyPrompt?.includes(expectedHeader), `Day ${expectedDay} includes ${expectedHeader}`);
-    assert.ok(task.studyPrompt?.includes('Topic-Matched 7-Session Mentor Prompt'), `Day ${expectedDay} is topic-matched`);
-    assert.ok(task.studyPrompt?.includes('1. LEARNING OBJECTIVES & PREREQUISITES'), `Day ${expectedDay} includes objectives & prerequisites`);
-    assert.ok(task.studyPrompt?.includes('2. AI MENTOR BEHAVIOR & INTERACTIVE COMMANDS'), `Day ${expectedDay} includes AI behavior & commands`);
-    assert.ok(task.studyPrompt?.includes('Session 7: Revision and Daily Assessment — 5 Minutes'), `Day ${expectedDay} includes Session 7`);
+    assert.ok(task.studyPrompt?.includes('MASTER MENTOR – BEGINNER TO EXPERT'), `Day ${expectedDay} is master mentor style`);
+    assert.ok(task.studyPrompt?.includes('## 1. MY CURRENT LEVEL'), `Day ${expectedDay} includes current level`);
+    assert.ok(task.studyPrompt?.includes('## 2. TEACHING RULES'), `Day ${expectedDay} includes teaching rules`);
+    assert.ok(task.studyPrompt?.includes('## START INSTRUCTION'), `Day ${expectedDay} includes start instruction`);
     assert.ok(DAY_PROMPT_DETAILS[expectedDay], `Day ${expectedDay} has dedicated day-level teaching metadata`);
 
     assert.ok(task.problems.length >= 3, `Day ${expectedDay} has at least 3 distinct practice problems`);
@@ -202,7 +201,8 @@ test('30, 60, and 90-day adapted tracks partition Days 1..120 contiguously with 
     for (let i = 0; i < duration; i++) {
       assert.equal(adapted.dailyMap[i].day, i + 1);
       assert.ok(adapted.dailyMap[i].problems.length >= 3);
-      assert.ok(adapted.dailyMap[i].studyPrompt?.includes('Session 7: Revision and Daily Assessment — 5 Minutes'));
+      assert.ok(adapted.dailyMap[i].studyPrompt?.includes('MASTER MENTOR – BEGINNER TO EXPERT'));
+      assert.ok(adapted.dailyMap[i].studyPrompt?.includes('## START INSTRUCTION'));
     }
   }
 });

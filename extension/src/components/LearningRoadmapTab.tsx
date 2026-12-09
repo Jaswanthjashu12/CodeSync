@@ -203,10 +203,10 @@ export function LearningRoadmapTab({
       (!hasFixed9Phases ||
         !Array.isArray(roadmap.dailyMap) ||
         roadmap.dailyMap.length === 0 ||
-        !roadmap.masterPrompt?.includes('JAVA DSA PLACEMENT TRAINING PROGRAM') ||
+        !roadmap.masterPrompt?.includes('MASTER MENTOR – BEGINNER TO EXPERT') ||
         !roadmap.dailyMap[0]?.detailedExplanation ||
-        !roadmap.dailyMap[0]?.studyPrompt?.includes('Topic-Matched 7-Session Mentor Prompt') ||
-        !roadmap.dailyMap[0]?.studyPrompt?.includes(`${roadmap.durationDays}-Day Java DSA Master Prompts`) ||
+        !roadmap.dailyMap[0]?.studyPrompt?.includes('MASTER MENTOR – BEGINNER TO EXPERT') ||
+        !roadmap.dailyMap[0]?.studyPrompt?.includes(`Day 1 of ${roadmap.durationDays}`) ||
         !Array.isArray(roadmap.dailyMap[0]?.problems) ||
         roadmap.dailyMap[0].problems.length < 2 ||
         !Array.isArray(roadmap.dailyMap[0]?.moduleProblems) ||
