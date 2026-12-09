@@ -203,9 +203,9 @@ export function LearningRoadmapTab({
       (!hasFixed9Phases ||
         !Array.isArray(roadmap.dailyMap) ||
         roadmap.dailyMap.length === 0 ||
-        !roadmap.masterPrompt?.includes('MASTER MENTOR – BEGINNER TO EXPERT') ||
+        !roadmap.masterPrompt?.includes('Beginner to Advanced (Placement Preparation)') ||
         !roadmap.dailyMap[0]?.detailedExplanation ||
-        !roadmap.dailyMap[0]?.studyPrompt?.includes('MASTER MENTOR – BEGINNER TO EXPERT') ||
+        !roadmap.dailyMap[0]?.studyPrompt?.includes('Beginner to Advanced (Placement Preparation)') ||
         !roadmap.dailyMap[0]?.studyPrompt?.includes(`Day 1 of ${roadmap.durationDays}`) ||
         !Array.isArray(roadmap.dailyMap[0]?.problems) ||
         roadmap.dailyMap[0].problems.length < 2 ||

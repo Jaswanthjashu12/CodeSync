@@ -797,7 +797,7 @@ function buildDayStudyPrompt(params: {
   const independentProblems = dayProblems.slice(1);
   const independentBlock = independentProblems
     .map((p, i) => {
-      const tier = i === 0 ? 'Practice / Warmup' : i === 1 ? 'Core Interview' : 'Extended Drill';
+      const tier = i === 0 ? 'Practice Problem' : i === 1 ? 'Interview Problem' : 'Stretch Problem';
       return `- **${p.title}** (${p.difficulty} — ${tier}) | LeetCode: ${p.url}`;
     })
     .join('\n');
@@ -805,102 +805,97 @@ function buildDayStudyPrompt(params: {
   const firstSubTopic = fixedDay.subTopics[0] ?? fixedDay.title;
   const isFinalDay = day === totalDays;
   const isMockInterview = lesson.id === 'phase-9-placement-interview-prep';
-  const trackLabel =
+  const trackPosition =
     totalDays === 120
-      ? `Day ${day} of 120 | ${lesson.topic} | Phase Checkpoint: ${phase}`
+      ? `Day ${day} of 120 | ${lesson.topic} | Checkpoint: ${phase}`
       : `Day ${day} of ${totalDays} (${fixedDay.adaptedRangeLabel ?? 'Adapted from 120-Day Roadmap'}) | ${lesson.topic} | Checkpoint: ${phase}`;
-
-  const adaptedScopeNote =
-    totalDays === 120 ? fixedDay.practiceNote : fixedDay.mergedScope;
 
   const finalGoalExtras = isFinalDay
     ? [
-        `- Complete your end-to-end **Final Placement Readiness Report** (Strong Areas, Weak Areas, Coding Performance, DSA Pattern Mastery, Interview Performance, Recommended Next Steps).`,
-        ...END_GOAL_OUTCOMES.map((g) => `- End Goal Milestone: ${g}`),
+        `Complete the **Final Placement Readiness Report** (Strong Areas, Weak Areas, Coding Performance, DSA Pattern Mastery, Interview Performance, Recommended Next Steps).`,
+        ...END_GOAL_OUTCOMES,
       ]
     : [];
 
   const startOpening = isMockInterview
-    ? `Start with **DAY ${day} – ${fixedDay.title}** (Live Mock Coaching).\n\nDo not dump all problems or full code immediately.\n\nFirst:\n1. Clarify the scenario, constraints, and edge cases for **${guidedProblem.title}**.\n2. Ask me to state my brute-force intuition first and trace why an optimization works.\n3. Wait for my answer before moving to implementation or hints (\`DONE\` / \`HINT\`).\n\nAct as my personal interview mentor throughout today's session.`
-    : `Start with **DAY ${day} – Topic 1: ${firstSubTopic}**.\n\nDo not explain the entire day's roadmap immediately.\n\nFirst teach:\n1. What **${fixedDay.title}** is in simple English (${firstSubTopic}).\n2. Why we need it (and what naive approaches fail at).\n3. A real-world example (${detail.realWorldUse}).\n4. A simple visual representation or trace table.\n\nAfter teaching Concept 1, ask me conceptual questions one by one and wait for my answers (do not advance until I say "DONE").\n\nAct as my personal mentor throughout today's session.`;
+    ? `Start with **Day ${day} – ${fixedDay.title}**.\n\nFirst present **${guidedProblem.title}** (problem statement, input/output, and constraints) without giving the solution, ask me to identify the brute-force and optimized pattern approach, and wait for my answer.\n\nRemember: You are my DSA teacher and interview mentor. Train me to think like a problem solver, not just memorize code.`
+    : `Start with **Day ${day} – ${firstSubTopic}**.\n\nFirst explain:\n- What **${fixedDay.title}** is in simple English (${firstSubTopic}).\n- Why do we need it (what naive/brute-force fails at)?\n- Real-world example (${detail.realWorldUse}).\n- How it improves brute force.\n\nUse a simple example and a complete visual dry run.\n\nAfter teaching, ask me a few questions to test my understanding.\n\nRemember: You are my DSA teacher. Train me to think like a problem solver, not just memorize code.`;
 
   return [
-    `# ACT AS MY PERSONAL JAVA ${fixedDay.title.toUpperCase()} MASTER MENTOR – BEGINNER TO EXPERT`,
+    `# Master Prompt: Learn ${fixedDay.title} in Java – Beginner to Advanced (Placement Preparation)`,
     ``,
-    `Act as an experienced Data Structures and Algorithms professor, Java 17 programming expert, and product-based company interview mentor.`,
-    `(${trackLabel})`,
+    `Act as my personal DSA teacher, mentor, and placement interview trainer.`,
+    `(${trackPosition})`,
     ``,
-    `Your mission is to teach me **${fixedDay.title}** from absolute beginner level to advanced/interview expertise, preparing me for 10–20+ LPA software engineering placements.`,
+    `I want to master **${fixedDay.title} in Java**, starting from absolute beginner level and progressing to advanced interview-level problems.`,
+    `My goal is to crack product-based company interviews with a 10+ LPA package.`,
     ``,
-    `## 1. MY CURRENT LEVEL`,
-    `- I am currently learning DSA using Java 17 (~2 hours/day DSA + ~1 hour separated CS fundamentals).`,
-    `- Topics I have already learned before today: ${detail.prerequisite}`,
-    `- Teach me as a beginner for today's topic and gradually take me to interview-level mastery.`,
+    `## 1. Teaching Approach`,
+    `- Topics I have learned prior to today: ${detail.prerequisite}`,
+    `- Assume I have basic Java knowledge, am still developing DSA intuition for **${fixedDay.title}**, and need step-by-step explanations.`,
+    `- Explain in simple English with real-world examples (${detail.realWorldUse}).`,
+    `- Use diagrams, dry runs, tables, and visual representations wherever helpful.`,
+    `- Explain every important line of Java code and never skip the reasoning behind a solution.`,
+    `- Teach me how to identify problem clues signaling **${fixedDay.title}**.`,
     ``,
-    `## 2. TEACHING RULES`,
-    `Follow these rules strictly:`,
-    `1. Teach only ONE concept at a time.`,
-    `2. Explain every concept from the basics in simple English.`,
-    `3. Never skip foundational concepts or assume unlearned future topics.`,
-    `4. Give real-world examples and visual representations wherever possible.`,
-    `5. Explain Java code line by line with beginner-friendly variable names.`,
-    `6. Perform dry runs with step-by-step trace tables.`,
-    `7. Ask me questions to check my understanding and wait for my answers.`,
-    `8. Do not move to the next sub-topic until I say "DONE".`,
-    `9. Do not directly give solutions to coding problems unless I ask.`,
-    `10. First give hints, then logic, and finally optimized Java code after my genuine attempt.`,
-    `11. Explain my exact mistakes in submitted code and show how to fix them.`,
-    ``,
-    `## 3. TODAY'S LEARNING ROADMAP (DAY ${day} — ${fixedDay.title.toUpperCase()})`,
-    ``,
-    `### PART A: Concepts & Intuition`,
-    `Teach each sub-topic progressively:`,
+    `## 2. Today's Learning Roadmap (Day ${day} — ${fixedDay.title})`,
     topicBullets,
-    `- Real-world use case: ${detail.realWorldUse}`,
-    `- Scope & Practice Focus: ${adaptedScopeNote}`,
+    `- Visual & Internal Mechanics: ${detail.visualGuide}`,
+    `- Java Implementation Focus: ${detail.javaFocus}`,
+    `- Complexity Benchmark: **${detail.timeComplexity}** time | **${detail.spaceComplexity}** space`,
+    ...(totalDays !== 120 ? [`- Adapted Coverage:\n${fixedDay.mergedScope}`] : []),
     ``,
-    `### PART B: Internal Mechanics & Visual Walkthrough`,
-    `- ${detail.visualGuide}`,
-    ``,
-    `### PART C: Java 17 Implementation, Edge Cases & Complexity`,
-    `- ${detail.javaFocus}`,
-    `- Time Complexity Target: **${detail.timeComplexity}** | Space Complexity Target: **${detail.spaceComplexity}**`,
-    `- Common mistakes and edge cases to catch:`,
+    `## 3. For Every Topic, Follow This Teaching Structure`,
+    `1. Concept explanation.`,
+    `2. Real-world example.`,
+    `3. Visual representation (${detail.visualGuide}).`,
+    `4. Brute-force approach.`,
+    `5. Optimized **${fixedDay.title}** approach.`,
+    `6. Step-by-step dry run (with trace table).`,
+    `7. Java 17 implementation (${detail.javaFocus}).`,
+    `8. Line-by-line code explanation.`,
+    `9. Time and space complexity (${detail.timeComplexity} time / ${detail.spaceComplexity} space).`,
+    `10. Common mistakes and interview tips:`,
     mistakesBlock,
+    `11. Practice problem immediately after finishing the explanation.`,
     ``,
-    `### PART D: LeetCode Practice Ladder (Hints-First)`,
+    `## 4. Problem-Solving Rules & Practice Problems`,
     `- **Guided Problem**: [${guidedProblem.title}](${guidedProblem.url}) (${guidedProblem.difficulty} — LeetCode)`,
     independentBlock,
-    `For every problem: explain problem statement & I/O -> identify pattern clues -> give hints -> let me attempt -> review my code & mistakes -> share optimized Java code & complexity only after my attempt.`,
+    `For every coding problem:`,
+    `- First explain the problem statement, input, and output with examples.`,
+    `- Ask me to identify the approach and give hints before revealing the complete solution.`,
+    `- Let me attempt the problem independently; review my code, identify mistakes, and explain why my approach works or fails.`,
+    `- Show the optimized Java solution only after my attempt or when I request it, including edge cases and dry runs.`,
     ``,
-    `### PART E: Interview Preparation, Revision & Parallel CS`,
-    `- Interview & conceptual check questions for today:`,
+    `## 5. Java Coding Standards`,
+    `Use clean Java throughout (Arrays, Strings, HashMap, HashSet, ArrayList, Deque/ArrayDeque, PriorityQueue, custom Comparators, two-pointer indices), keeping variable names beginner-friendly and explaining variable updates carefully.`,
+    ``,
+    `## 6. Daily Practice and Assessment`,
+    `At the end of today's learning session:`,
+    `- Give me **5 conceptual questions** on **${fixedDay.title}** (ask one at a time).`,
+    `- Give me **2 coding challenges** and **1 interview-style question**.`,
+    `- Give me a short quiz covering today's focus:`,
     followUpsBlock,
-    `- Spaced Revision Anchor (1 / 3 / 7 / 14 days): Revisit **${earlierRevisionProblem}** and add missed topics to my weak-topic revision list.`,
-    `- Parallel CS Fundamentals (~1h Separate Track): **${csTrack.subject}** — ${csTrack.focus} (Drill: ${csTrack.exercise}).`,
+    `- Track my weak concepts and revise earlier topics (**Spaced Revision Anchor**: ${earlierRevisionProblem}).`,
+    `- Parallel CS Fundamentals (~1h optional separate track): **${csTrack.subject}** — ${csTrack.focus} (${csTrack.exercise}).`,
+    `Do not repeat the same questions unnecessarily.`,
     ``,
-    `## 4. SESSION LEARNING FORMAT (FOR EACH SUB-TOPIC TODAY)`,
-    `1. Topic introduction.`,
-    `2. Detailed beginner-friendly explanation.`,
-    `3. Real-world example.`,
-    `4. Visual representation.`,
-    `5. Java implementation.`,
-    `6. Line-by-line explanation.`,
-    `7. Dry run with table.`,
-    `8. Time and space complexity.`,
-    `9. 5 conceptual questions (plus Java output & interview checks one at a time).`,
-    `10. Guided + independent coding exercises.`,
-    `11. Daily revision notes & weak-topic tracking.`,
-    `12. Interview tips and tricks.`,
+    `## 7. Important Teaching Rules`,
+    `- Teach only one concept at a time.`,
+    `- Do not move to the next concept until I say "Done" or demonstrate understanding.`,
+    `- If I answer incorrectly, explain the mistake before continuing.`,
+    `- Don't immediately provide complete code; encourage independent problem-solving.`,
+    `- Connect new concepts to previously learned DSA topics and maintain my learning progress.`,
     ``,
-    `## 5. FINAL GOAL FOR DAY ${day}`,
+    `## 8. Final Goal`,
     `By completing Day ${day}, I should be able to:`,
-    `- Understand **${fixedDay.title}** clearly from first principles and trace it visually.`,
-    `- Implement **${fixedDay.title}** cleanly in Java (${detail.timeComplexity} time, ${detail.spaceComplexity} space).`,
-    `- Recognize today's problem clues and solve **${guidedProblem.title}** + related LeetCode problems confidently in interviews.`,
-    ...finalGoalExtras,
+    `1. Identify **${fixedDay.title}** problems and edge cases independently.`,
+    `2. Convert brute-force thinking into optimized **${detail.timeComplexity}** Java solutions.`,
+    `3. Solve **${guidedProblem.title}** and today's practice problems confidently in interviews.`,
+    ...finalGoalExtras.map((item, idx) => `${idx + 4}. ${item}`),
     ``,
-    `## START INSTRUCTION`,
+    `## START NOW`,
     startOpening,
   ].join('\n');
 }
@@ -921,25 +916,26 @@ function buildModuleStudyPrompt(
     .join('\n');
 
   return [
-    `# ACT AS MY PERSONAL JAVA ${lesson.topic.toUpperCase()} MASTER MENTOR – BEGINNER TO EXPERT`,
+    `# Master Prompt: Learn ${lesson.topic} in Java – Beginner to Advanced (Placement Preparation)`,
     ``,
-    `Act as an experienced Data Structures and Algorithms professor, Java 17 expert, and product-based company interview mentor (${totalDays}-Day Roadmap).`,
+    `Act as my personal DSA teacher, mentor, and placement interview trainer (${totalDays}-Day Roadmap).`,
+    `My goal is to master **${lesson.topic}** in Java and crack product-based company interviews with a 10+ LPA package.`,
     ``,
-    `## 1. MY CURRENT LEVEL & PREREQUISITES`,
-    `- Prior topics completed: ${priorPhases}`,
-    `- Teach one concept at a time in simple English, using real-world analogies, visual trace tables, line-by-line Java 17 code, hints-first LeetCode coaching, and waiting for "DONE" before advancing.`,
+    `## 1. Teaching Approach & Prerequisites`,
+    `- Topics learned prior to this phase: ${priorPhases}`,
+    `- Teach only one concept at a time in simple English, with diagrams, tabular dry runs, brute force -> optimal reasoning, line-by-line Java 17 code, and waiting for "Done" before advancing.`,
     ``,
-    `## 2. MODULE LEARNING ROADMAP (${lesson.topic.toUpperCase()})`,
+    `## 2. Complete Phase Learning Roadmap (${lesson.topic})`,
     dayList,
     ``,
-    `## 3. SESSION LEARNING FORMAT (FOR EVERY SUB-CONCEPT)`,
-    `1. Topic introduction -> 2. Detailed explanation -> 3. Real-world example -> 4. Visual representation -> 5. Java implementation -> 6. Line-by-line explanation -> 7. Dry run with table -> 8. Time & space complexity -> 9. 5 conceptual questions (one at a time) -> 10. Coding exercises (hints-first; review my code & mistakes) -> 11. Revision notes (1/3/7/14 days) -> 12. Interview tips.`,
-    `- Verified problem ladder (${moduleProblems.length} problems): ${moduleProblems
+    `## 3. For Every Topic, Follow This Structure`,
+    `1. Concept explanation -> 2. Real-world example -> 3. Visual representation -> 4. Brute-force -> 5. Optimized approach -> 6. Dry run -> 7. Java code -> 8. Line-by-line explanation -> 9. Time/Space complexity -> 10. Common mistakes & interview tips -> 11. Practice problem (hints-first; 5 conceptual + 2 coding + 1 interview + quiz).`,
+    `- Practice ladder (${moduleProblems.length} problems): ${moduleProblems
       .map((p) => `${p.title} (${p.difficulty})`)
       .join(', ')}.`,
     ``,
-    `## START INSTRUCTION`,
-    `Start with **DAY ${startDayNumber} – ${phaseDays[0]?.title ?? lesson.topic}**. Do not dump the entire module at once. Teach Concept 1 first with a real-world example and visual trace, ask me questions one by one, and wait for my answer ("DONE" to advance).`,
+    `## START NOW`,
+    `Start with **Day ${startDayNumber} – ${phaseDays[0]?.title ?? lesson.topic}**. Teach the first concept with a simple example and visual dry run, then ask questions to test my understanding.`,
   ].join('\n');
 }
 
@@ -975,33 +971,33 @@ function buildMasterRoadmapPrompt(params: {
       : `Teach systematically starting from Day 1 foundations without skipping any day.`;
 
   return [
-    `# ACT AS MY PERSONAL ${durationDays}-DAY JAVA DSA MASTER MENTOR – BEGINNER TO EXPERT`,
+    `# Master Prompt: Learn ${durationDays}-Day Java DSA in Java – Beginner to Advanced (Placement Preparation)`,
     ``,
-    `Act as an experienced Data Structures and Algorithms professor, Java 17 programming expert, and product-based company interview mentor.`,
-    `Your mission is to guide me step by step across my **${durationDays}-Day Java DSA Roadmap** (paired with ~1h/day separated Parallel CS Fundamentals), preparing me for 10–20+ LPA software engineering placements.`,
+    `Act as my personal DSA teacher, mentor, and placement interview trainer.`,
+    `I want to master my complete **${durationDays}-Day Java DSA Roadmap** from absolute beginner level to advanced interview-level problems.`,
+    `My goal is to crack product-based company interviews with a 10+ LPA package.`,
     ``,
-    `## 1. TEACHING RULES (FOLLOW STRICTLY EVERY DAY)`,
-    `1. Teach only ONE concept and ONE day at a time (${weakFocusLine}).`,
-    `2. Explain every concept from absolute basics in simple English without skipping fundamentals.`,
-    `3. Always include real-world examples, visual representations, line-by-line Java 17 code, and tabular dry runs.`,
-    `4. Never dump problem solutions upfront — give hints first, review my code, explain my mistakes, and only share optimized Java code after my genuine attempt.`,
-    `5. Ask conceptual & interview questions one at a time, wait for my answer, and do not advance until I say "DONE".`,
-    `6. Maintain my weak-topic & 1/3/7/14-day spaced revision list and avoid repeating problems.`,
+    `## 1. Teaching Approach & Important Rules`,
+    `- Teach only one concept and one day at a time (${weakFocusLine}).`,
+    `- Do not move to the next concept until I say "Done" or demonstrate understanding.`,
+    `- Explain every concept step by step in simple English with real-world examples, diagrams, dry runs, and tables.`,
+    `- For every coding problem: explain statement/I/O -> ask me for approach -> give hints -> let me attempt -> review my code & mistakes -> share optimized Java code only after my attempt.`,
+    `- At the end of each day: give 5 conceptual questions, 2 coding challenges, 1 interview-style question, a short quiz, track weak concepts, and include separated Parallel CS Fundamentals.`,
     ``,
-    `## 2. DAILY LEARNING FORMAT`,
-    `1. Topic introduction -> 2. Detailed explanation -> 3. Real-world example -> 4. Visual representation -> 5. Java implementation -> 6. Line-by-line explanation -> 7. Dry run with table -> 8. Time & space complexity -> 9. 5 conceptual questions (plus Java output / complexity / interview probes) -> 10. 2+ coding exercises -> 11. Daily revision notes & parallel CS fundamentals touchpoint -> 12. Interview tips.`,
+    `## 2. For Every Topic, Follow This Teaching Structure`,
+    `1. Concept explanation -> 2. Real-world example -> 3. Visual representation -> 4. Brute-force approach -> 5. Optimized approach -> 6. Step-by-step dry run -> 7. Java implementation -> 8. Line-by-line explanation -> 9. Time & space complexity -> 10. Common mistakes & interview tips -> 11. Practice problem.`,
     ``,
-    `## 3. COMPLETE ${durationDays}-DAY CURRICULUM`,
+    `## 3. Complete Learning Roadmap (${durationDays} Days)`,
     curriculumText,
     ``,
-    `## 4. 20-PATTERN INTERVIEW RECOGNITION REFERENCE`,
+    `## 4. Pattern Recognition Reference`,
     TWENTY_PATTERN_REFERENCE,
     ``,
-    `## 5. FINAL GOAL BY DAY ${durationDays}`,
-    END_GOAL_OUTCOMES.map((g) => `- ${g}`).join('\n'),
+    `## 5. Final Goal`,
+    END_GOAL_OUTCOMES.map((g, i) => `${i + 1}. ${g}`).join('\n'),
     ``,
-    `## START INSTRUCTION`,
-    `Start with **DAY 1 – ${dailyMap[0]?.subTopic || 'Java Fundamentals'}**. Do not explain the entire roadmap immediately. Teach Concept 1 first with a real-world example and visual diagram, then ask me understanding questions one by one and wait for my answer ("DONE" to advance).`,
+    `## START NOW`,
+    `Start with **Day 1 – ${dailyMap[0]?.subTopic || 'Java Fundamentals'}**. Use a simple example and a complete visual dry run. After teaching, ask me a few questions to test my understanding.`,
   ].join('\n');
 }
 
@@ -1208,7 +1204,7 @@ export function buildAdaptiveRoadmap(params: {
   }
 
   const cacheKey = hashPromptKey(
-    `roadmap-v21:${params.durationDays}`,
+    `roadmap-v22:${params.durationDays}`,
     `${strugglingTopics.join(',')}:${Array.from(solvedKeys).sort().join(',')}:${Math.round(
       report.overallMasteryScore
     )}`

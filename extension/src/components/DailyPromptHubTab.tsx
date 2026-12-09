@@ -106,8 +106,8 @@ export function DailyPromptHubTab({
       roadmap &&
       Array.isArray(roadmap.dailyMap) &&
       roadmap.dailyMap.length === roadmap.durationDays &&
-      Boolean(roadmap.masterPrompt?.includes('MASTER MENTOR – BEGINNER TO EXPERT')) &&
-      Boolean(roadmap.dailyMap[0]?.studyPrompt?.includes('MASTER MENTOR – BEGINNER TO EXPERT')) &&
+      Boolean(roadmap.masterPrompt?.includes('Beginner to Advanced (Placement Preparation)')) &&
+      Boolean(roadmap.dailyMap[0]?.studyPrompt?.includes('Beginner to Advanced (Placement Preparation)')) &&
       Boolean(roadmap.dailyMap[0]?.studyPrompt?.includes(`Day 1 of ${roadmap.durationDays}`)) &&
       (roadmap.dailyMap[0]?.problems?.length ?? 0) >= 2 &&
       roadmap.lessons.length === 9 &&
@@ -145,8 +145,8 @@ export function DailyPromptHubTab({
       roadmap &&
       Array.isArray(roadmap.dailyMap) &&
       roadmap.dailyMap.length === roadmap.durationDays &&
-      Boolean(roadmap.masterPrompt?.includes('MASTER MENTOR – BEGINNER TO EXPERT')) &&
-      Boolean(roadmap.dailyMap[0]?.studyPrompt?.includes('MASTER MENTOR – BEGINNER TO EXPERT')) &&
+      Boolean(roadmap.masterPrompt?.includes('Beginner to Advanced (Placement Preparation)')) &&
+      Boolean(roadmap.dailyMap[0]?.studyPrompt?.includes('Beginner to Advanced (Placement Preparation)')) &&
       Boolean(roadmap.dailyMap[0]?.studyPrompt?.includes(`Day 1 of ${roadmap.durationDays}`)) &&
       (roadmap.dailyMap[0]?.problems?.length ?? 0) >= 2 &&
       roadmap.lessons.length === 9 &&
